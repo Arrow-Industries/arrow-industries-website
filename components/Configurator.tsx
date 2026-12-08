@@ -7,7 +7,7 @@ import { BuildDrawing } from "@/components/BuildDrawing";
 import { OTHER, TRUCK_MAKES, modelsFor, variantsFor } from "@/data/truck-models";
 import type { BuildConfig, BuildGroup, BuildOption } from "@/lib/build-options";
 import { buildVisual, productOf, type Pick } from "@/lib/build-visual";
-import { money, withGst, type PriceGuide } from "@/lib/price-guide";
+import { money, withGst, lengthMetres, pctOfBuild, type PriceGuide } from "@/lib/price-guide";
 import { cn } from "@/lib/utils";
 
 /** Handed to the quote form, which reads it once on arrival. */
@@ -446,44 +446,75 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
    * rather than counted. No body price, no total: a sum of the extras alone
    * would read as the price of the trailer.
    */
-  const optionPrice = (o: BuildOption) => prices?.options[o.id] ?? 0;
-  /** What the chosen options in a build add, and what they leave to the quote. */
-  function tally(set: Set<string>) {
+  /**
+   * What an option adds ex GST in this build. A per-metre extra is its rate
+   * times the bin length chosen (lib/price-guide lengthMetres) — nothing until
+   * a length is. GST-free charges aren't here: see tally.
+   */
+  const optionPrice = (o: BuildOption, set: Set<string> = chosen, vals: Record<string, string> = typed) => {
+    const each = prices?.options[o.id] ?? 0;
+    const per = prices?.perMetre[o.id];
+    if (!per) return each;
+    const metres = lengthMetres(per, config.groups, set, vals);
+    return metres == null ? 0 : Math.round(each * metres * 100) / 100;
+  };
+  /**
+   * What the chosen options in a build add, kept in the three kinds the quote
+   * keeps them in: taxable extras (ex GST), GST-free fees, and percentages of
+   * the build (duty) — worked out by the caller once the taxable total is known.
+   */
+  function tally(set: Set<string>, vals: Record<string, string> = typed) {
     let ex = 0;
+    let free = 0;
+    const pcts: number[] = [];
     const passedOn: string[] = [];
     const later: string[] = [];
     for (const g of config.groups) {
       if (!appliesTo(g, category.id)) continue;
       for (const o of g.options) {
         if (!set.has(o.id) || !visibleWith(o, set)) continue;
-        const each = optionPrice(o);
+        const pct = prices?.pctOfBuild[o.id];
+        const fee = prices?.gstFree[o.id];
+        if (pct) { pcts.push(pct); continue; }
+        if (fee) { free += fee; continue; }
+        const each = optionPrice(o, set, vals);
         if (each > 0) ex += each;
         else if (prices?.passedOn.includes(o.id)) passedOn.push(o.name.toLowerCase());
         else if (prices?.unpriced.includes(o.id)) later.push(o.name);
       }
     }
-    return { ex, passedOn, later };
+    return { ex, free, pcts, passedOn, later };
   }
+  /** GST-free fees plus duty on a build whose taxable total ex GST is `taxable`. */
+  const noGst = (t: { free: number; pcts: number[] }, taxable: number) =>
+    t.free + t.pcts.reduce((sum, p) => sum + pctOfBuild(taxable, p), 0);
+  const round2 = (n: number) => Math.round(n * 100) / 100;
   const pricing: Pricing | null = (() => {
     const base = prices && type ? prices.types[type.id] : undefined;
     if (!prices || !base) return null;
     const now = tally(chosen);
-    if (!quoteMode) return { ...withGst(base + now.ex), passedOn: now.passedOn, later: now.later };
+    if (!quoteMode) {
+      const taxed = withGst(base + now.ex);
+      const extra = noGst(now, base + now.ex);
+      return { ex: round2(taxed.ex + extra), gst: taxed.gst, inc: round2(taxed.inc + extra), passedOn: now.passedOn, later: now.later };
+    }
     /*
      * On a quote, the starting point is the quote itself, not the guide: it
      * may carry a discount, a hand-priced line or registration. The guide
-     * only prices the difference, and GST goes on that difference alone.
+     * only prices the difference — GST on the taxable difference alone, and
+     * duty moved by the percentage of what the taxable price moved.
      */
-    const was = tally(expand(new Set(quoteMode.build.selected)));
+    const was = tally(expand(new Set(quoteMode.build.selected)), quoteMode.build.customVals ?? {});
     const delta = withGst(now.ex - was.ex);
-    const ex = Math.round((quoteMode.quoted.ex + delta.ex) * 100) / 100;
-    const inc = Math.round((quoteMode.quoted.inc + delta.inc) * 100) / 100;
+    const deltaFree = round2(noGst(now, base + now.ex) - noGst(was, base + was.ex));
+    const ex = round2(quoteMode.quoted.ex + delta.ex + deltaFree);
+    const inc = round2(quoteMode.quoted.inc + delta.inc + deltaFree);
     return {
-      ex, inc, gst: Math.round((inc - ex) * 100) / 100,
+      ex, inc, gst: round2(inc - ex),
       passedOn: [], // already on the quote
       later: now.later,
       quoted: { ...quoteMode.quoted, ref: quoteMode.ref },
-      deltaInc: delta.inc,
+      deltaInc: round2(delta.inc + deltaFree),
     };
   })();
 
@@ -981,8 +1012,16 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
                             {o.swatch && <span aria-hidden className="cfg-swatch" style={{ backgroundColor: o.swatch }} />}
                             {group.multi && on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                             {o.name}
-                            {optionPrice(o) > 0 && (
-                              <span className="cfg-chip-price">+{money(withGst(optionPrice(o)).inc)}</span>
+                            {prices?.pctOfBuild[o.id] ? (
+                              <span className="cfg-chip-price">{prices.pctOfBuild[o.id]}%</span>
+                            ) : prices?.gstFree[o.id] ? (
+                              <span className="cfg-chip-price">{money(prices.gstFree[o.id])}</span>
+                            ) : prices?.perMetre[o.id] ? (
+                              <span className="cfg-chip-price">
+                                {optionPrice(o) > 0 ? `+${money(withGst(optionPrice(o)).inc)}` : `${money(withGst(prices.options[o.id] ?? 0).inc)}/m`}
+                              </span>
+                            ) : (
+                              optionPrice(o) > 0 && <span className="cfg-chip-price">+{money(withGst(optionPrice(o)).inc)}</span>
                             )}
                           </button>
                         );

@@ -16,8 +16,14 @@ export interface PriceGuide {
   types: Record<string, number>;
   /** Sell per option id, ex GST. */
   options: Record<string, number>;
-  /** Registration and stamp duty — calculated on the quote. */
+  /** GST-free charges with no fee set — calculated on the quote. */
   passedOn: string[];
+  /** GST-free charges with a fee (registration by trailer layout). No GST on these. */
+  gstFree: Record<string, number>;
+  /** Percent of the build inc GST, per option id — motor vehicle duty. GST-free. */
+  pctOfBuild: Record<string, number>;
+  /** Option id → the group whose chosen length its per-metre rate multiplies. */
+  perMetre: Record<string, string>;
   /** Extras with no price yet — priced on the quote. */
   unpriced: string[];
 }
@@ -29,6 +35,12 @@ const amounts = (v: unknown): Record<string, number> => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [k, n] of Object.entries(v as Raw))
     if (typeof n === "number" && Number.isFinite(n) && n > 0) out[k] = n;
+  return out;
+};
+const groupIds = (v: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, g] of Object.entries(v as Raw)) if (typeof g === "string" && g) out[k] = g;
   return out;
 };
 const ids = (v: unknown) =>
@@ -53,6 +65,9 @@ export async function getPriceGuide(): Promise<PriceGuide | null> {
       types: amounts(body.types),
       options: amounts(body.options),
       passedOn: ids(body.passedOn),
+      gstFree: amounts(body.gstFree),
+      pctOfBuild: amounts(body.pctOfBuild),
+      perMetre: groupIds(body.perMetre),
       unpriced: ids(body.unpriced),
     };
     return Object.keys(guide.types).length > 0 ? guide : null;
@@ -74,3 +89,35 @@ export function withGst(exRaw: number) {
   const gst = round2(ex * 0.1);
   return { ex, gst, inc: round2(ex + gst) };
 }
+
+/*
+ * The dashboard's lib/build-charges, mirrored line for line: what a per-metre
+ * extra is charged for, and duty as a percentage of the build inc GST. Kept
+ * identical so a price shown here and the same build on a quote agree to the
+ * cent — change one, change both.
+ */
+
+/** Metres from the length chosen in a group: "8400mm", or what was typed. Under 100 is metres already. */
+export function lengthMetres(
+  groupId: string | null | undefined,
+  groups: { id: string; options: { id: string; name: string; custom?: boolean }[] }[],
+  selected: Set<string>,
+  typed: Record<string, string | undefined>,
+): number | null {
+  if (!groupId) return null;
+  const g = groups.find((x) => x.id === groupId);
+  const pick = g?.options.find((o) => selected.has(o.id));
+  if (!pick) return null;
+  const raw = pick.custom ? typed[pick.id] ?? "" : pick.name;
+  const m = String(raw).replace(/,/g, "").match(/\d+(\.\d+)?/);
+  if (!m) return null;
+  const n = Number(m[0]);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n >= 100 ? n / 1000 : n;
+}
+
+/** The build's price inc GST from its taxable total ex GST, rounded as the quote rounds. */
+export const incGst = (taxableEx: number) => withGst(taxableEx).inc;
+
+/** A percentage of the build inc GST, to the cent. */
+export const pctOfBuild = (taxableEx: number, pct: number) => round2((incGst(taxableEx) * pct) / 100);
