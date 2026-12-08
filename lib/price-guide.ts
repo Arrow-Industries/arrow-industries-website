@@ -46,6 +46,25 @@ const groupIds = (v: unknown): Record<string, string> => {
 const ids = (v: unknown) =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : [];
 
+/**
+ * A guide as it arrived, made safe to read: every map and list present, and
+ * anything that isn't the right shape dropped. Used for the public guide and
+ * for a quote's own prices, so a dashboard a version behind (or ahead) can
+ * leave a field out without the configurator falling over.
+ */
+export function readGuide(body: unknown): PriceGuide {
+  const b = (body && typeof body === "object" ? body : {}) as Raw;
+  return {
+    types: amounts(b.types),
+    options: amounts(b.options),
+    passedOn: ids(b.passedOn),
+    gstFree: amounts(b.gstFree),
+    pctOfBuild: amounts(b.pctOfBuild),
+    perMetre: groupIds(b.perMetre),
+    unpriced: ids(b.unpriced),
+  };
+}
+
 export async function getPriceGuide(): Promise<PriceGuide | null> {
   const push = process.env.DASHBOARD_PUSH_URL;
   const secret = process.env.PUSH_NOTIFY_SECRET;
@@ -61,15 +80,7 @@ export async function getPriceGuide(): Promise<PriceGuide | null> {
     if (!res.ok) return null;
     const body = (await res.json()) as Raw;
     if (body.enabled !== true) return null;
-    const guide: PriceGuide = {
-      types: amounts(body.types),
-      options: amounts(body.options),
-      passedOn: ids(body.passedOn),
-      gstFree: amounts(body.gstFree),
-      pctOfBuild: amounts(body.pctOfBuild),
-      perMetre: groupIds(body.perMetre),
-      unpriced: ids(body.unpriced),
-    };
+    const guide = readGuide(body);
     return Object.keys(guide.types).length > 0 ? guide : null;
   } catch (err) {
     console.error("[price-guide] read failed", err);

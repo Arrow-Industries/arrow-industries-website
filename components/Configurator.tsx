@@ -7,7 +7,7 @@ import { BuildDrawing } from "@/components/BuildDrawing";
 import { OTHER, TRUCK_MAKES, modelsFor, variantsFor } from "@/data/truck-models";
 import type { BuildConfig, BuildGroup, BuildOption } from "@/lib/build-options";
 import { buildVisual, productOf, type Pick } from "@/lib/build-visual";
-import { money, withGst, lengthMetres, pctOfBuild, type PriceGuide } from "@/lib/price-guide";
+import { money, withGst, lengthMetres, pctOfBuild, readGuide, type PriceGuide } from "@/lib/price-guide";
 import { cn } from "@/lib/utils";
 
 /** Handed to the quote form, which reads it once on arrival. */
@@ -278,7 +278,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
             setQuoteLoad({ status: "closed", why: CLOSED[d?.state] ?? "This link isn't valid. Ask your contact at Arrow to send it again." });
             return;
           }
-          const quote: QuoteBuild = { token, ref: d.ref, build: d.build, locked: d.locked ?? [], prices: d.prices, quoted: d.quoted, changeRequestedAt: d.changeRequestedAt ?? null };
+          const quote: QuoteBuild = { token, ref: d.ref, build: d.build, locked: d.locked ?? [], prices: readGuide(d.prices), quoted: d.quoted, changeRequestedAt: d.changeRequestedAt ?? null };
           const cat = config.categories.find((c) => c.id === quote.build.categoryId);
           if (!cat) {
             setQuoteLoad({ status: "closed", why: CLOSED["no-build"] });
