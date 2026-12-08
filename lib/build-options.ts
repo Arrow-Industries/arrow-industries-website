@@ -142,11 +142,13 @@ export async function getBuildConfig(): Promise<BuildConfig | null> {
   try {
     // Read past the Storage CDN, the same as the roadworthy settings: a plain
     // download() can hand back the file from up to an hour before staff
-    // changed it in the dashboard.
+    // changed it in the dashboard. The fresh signed URL is what gets past the
+    // CDN; the five-minute revalidate keeps the page itself cached between
+    // refreshes. ("no-store" here made every visit a full server render.)
     let body: string | null = null;
     const { data: signed } = await sb.storage.from("app-config").createSignedUrl("quote-configurator.json", 60);
     if (signed?.signedUrl) {
-      const res = await fetch(`${signed.signedUrl}&_=${Date.now()}`, { cache: "no-store" });
+      const res = await fetch(`${signed.signedUrl}&_=${Date.now()}`, { next: { revalidate: 300 } });
       if (res.ok) body = await res.text();
     }
     if (body === null) {

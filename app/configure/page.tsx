@@ -6,6 +6,7 @@ import { Container } from "@/components/Container";
 import { PageHero } from "@/components/PageHero";
 import { site } from "@/data/site";
 import { getBuildConfig } from "@/lib/build-options";
+import { getPriceGuide } from "@/lib/price-guide";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -19,7 +20,7 @@ export const metadata: Metadata = pageMetadata({
 export const revalidate = 300;
 
 export default async function ConfigurePage() {
-  const config = await getBuildConfig();
+  const [config, prices] = await Promise.all([getBuildConfig(), getPriceGuide()]);
 
   return (
     <>
@@ -36,7 +37,7 @@ export default async function ConfigurePage() {
       <section className="pb-14 pt-3 lg:pb-20">
         <Container>
           {config ? (
-            <Configurator config={config} />
+            <Configurator config={config} prices={prices} />
           ) : (
             <div className="card p-6 sm:p-8">
               <h2 className="font-display text-xl font-semibold text-bone">

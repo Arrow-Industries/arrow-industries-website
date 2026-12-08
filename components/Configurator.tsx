@@ -7,6 +7,7 @@ import { BuildDrawing } from "@/components/BuildDrawing";
 import { OTHER, TRUCK_MAKES, modelsFor, variantsFor } from "@/data/truck-models";
 import type { BuildConfig, BuildGroup, BuildOption } from "@/lib/build-options";
 import { buildVisual, productOf, type Pick } from "@/lib/build-visual";
+import { money, withGst, type PriceGuide } from "@/lib/price-guide";
 import { cn } from "@/lib/utils";
 
 /** Handed to the quote form, which reads it once on arrival. */
@@ -106,7 +107,30 @@ function Step({
   );
 }
 
-export function Configurator({ config }: { config: BuildConfig }) {
+type Pricing = { ex: number; gst: number; inc: number; passedOn: string[]; later: string[] };
+
+/** The live price guide under the build's name. */
+function PriceBlock({ pricing }: { pricing: Pricing }) {
+  const list = (names: string[]) =>
+    names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return (
+    <div className="cfg-price" aria-live="polite">
+      <p className="mlabel">Price guide</p>
+      <p className="cfg-price-inc">
+        <b>{money(pricing.inc)}</b> <span>inc GST</span>
+      </p>
+      <p className="cfg-price-ex">{money(pricing.ex)} ex GST</p>
+      {pricing.passedOn.length > 0 && (
+        <p className="cfg-price-note">Plus {list(pricing.passedOn)}, calculated on your quote.</p>
+      )}
+      {pricing.later.length > 0 && (
+        <p className="cfg-price-note">{list(pricing.later)} priced on your quote.</p>
+      )}
+    </div>
+  );
+}
+
+export function Configurator({ config, prices = null }: { config: BuildConfig; prices?: PriceGuide | null }) {
   const router = useRouter();
 
   const optionIndex = useMemo(() => {
@@ -327,11 +351,38 @@ export function Configurator({ config }: { config: BuildConfig }) {
     }))
     .filter((s) => s.rows.length > 0);
 
+  /*
+   * The price guide, totalled the way the dashboard totals a quote: the body,
+   * then every chosen option in play — hidden groups included, because a
+   * group decided by the build (drum brakes on a trailer) is still on the
+   * quote. Registration and duty, and extras nobody has priced, are named
+   * rather than counted. No body price, no total: a sum of the extras alone
+   * would read as the price of the trailer.
+   */
+  const optionPrice = (o: BuildOption) => prices?.options[o.id] ?? 0;
+  const pricing = (() => {
+    const base = prices && type ? prices.types[type.id] : undefined;
+    if (!prices || !base) return null;
+    let ex = base;
+    const passedOn: string[] = [];
+    const later: string[] = [];
+    for (const { options } of inPlay)
+      for (const o of options) {
+        if (!chosen.has(o.id)) continue;
+        const each = optionPrice(o);
+        if (each > 0) ex += each;
+        else if (prices.passedOn.includes(o.id)) passedOn.push(o.name.toLowerCase());
+        else if (prices.unpriced.includes(o.id)) later.push(o.name);
+      }
+    return { ...withGst(ex), passedOn, later };
+  })();
+
   const summary = [
     `Build: ${buildName}`,
     isArrowTrailer ? "Make: Arrow" : truckName ? `Truck: ${truckName}` : "",
     `Main work: ${work}`,
     reference.trim() ? `Your reference: ${reference.trim()}` : "",
+    pricing ? `Price guide shown: ${money(pricing.inc)} inc GST (${money(pricing.ex)} ex GST)` : "",
     ...sheet.flatMap((s) => ["", s.section.title, ...s.rows.map((r) => `- ${r.group.name}: ${r.values.join(", ")}`)]),
   ]
     .filter((line, i, all) => line !== "" || (i > 0 && all[i - 1] !== ""))
@@ -376,6 +427,7 @@ export function Configurator({ config }: { config: BuildConfig }) {
   ];
 
   const openCount = visibleGroups.filter(({ group, options }) => isOpen(group, options)).length;
+
 
   function requestQuote() {
     const options = visibleGroups.flatMap(({ group, options: shown }) =>
@@ -471,6 +523,13 @@ export function Configurator({ config }: { config: BuildConfig }) {
         <div className={cn("cfg-stage", real && "real")}>
           <div className="cfg-stage-top">
             <p className="mlabel">Your build</p>
+            {/* Narrow screens only: the build's title, and the full price
+                block under it, sit below the steps there. */}
+            {pricing && (
+              <p className="cfg-stage-price">
+                {money(pricing.inc)} <span>inc GST</span>
+              </p>
+            )}
             <button type="button" className="cfg-reset" onClick={resetToStandard}>
               <RotateCcw aria-hidden />
               Standard build
@@ -510,6 +569,7 @@ export function Configurator({ config }: { config: BuildConfig }) {
             {isArrowTrailer ? "Arrow-built. " : truckName ? `${truckName}. ` : ""}
             {work} work.
           </p>
+          {pricing && <PriceBlock pricing={pricing} />}
           {actions}
           <p className="cfg-fine">
             The drawing is a guide only. We confirm the final specification, compliance and pricing with you
@@ -696,6 +756,9 @@ export function Configurator({ config }: { config: BuildConfig }) {
                             {o.swatch && <span aria-hidden className="cfg-swatch" style={{ backgroundColor: o.swatch }} />}
                             {group.multi && on && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                             {o.name}
+                            {optionPrice(o) > 0 && (
+                              <span className="cfg-chip-price">+{money(withGst(optionPrice(o)).inc)}</span>
+                            )}
                           </button>
                         );
                       })}
@@ -759,6 +822,13 @@ export function Configurator({ config }: { config: BuildConfig }) {
                 </dl>
               </div>
             ))}
+            {pricing && (
+              <div className="cfg-sheet-total">
+                <span>Price guide</span>
+                <b>{money(pricing.inc)}</b>
+                <small>inc GST · {money(pricing.ex)} ex GST</small>
+              </div>
+            )}
             {openCount > 0 && (
               <p className="cfg-sheet-note">
                 {openCount === 1 ? "One specification is" : `${openCount} specifications are`} still to choose. You
