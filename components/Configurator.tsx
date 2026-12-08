@@ -229,7 +229,8 @@ export function Configurator({ config }: { config: BuildConfig }) {
 
   const visibleWith = (o: BuildOption, set: Set<string>) =>
     (!o.forTypes?.length || o.forTypes.includes(type?.id ?? "")) &&
-    (!o.showWhenSelected?.length || o.showWhenSelected.some((id) => set.has(id)));
+    (!o.showWhenSelected?.length || o.showWhenSelected.some((id) => set.has(id))) &&
+    !o.hideWhenSelected?.some((id) => set.has(id));
 
   /*
    * Where a specification has only one option on offer and nothing chosen, that
@@ -294,7 +295,7 @@ export function Configurator({ config }: { config: BuildConfig }) {
 
   /** A specification that still needs an answer before the workshop can price it. */
   const isOpen = (g: BuildGroup, options: BuildOption[]) =>
-    !g.multi && (g.role === "core" || g.role === "base") && !options.some((o) => chosen.has(o.id));
+    !g.multi && (g.role === "core" || g.role === "base" || g.mustPick) && !options.some((o) => chosen.has(o.id));
 
   // Trailers are Arrow's own product. Truck bodies suit any make or model.
   const isArrowTrailer = product !== "tipper";

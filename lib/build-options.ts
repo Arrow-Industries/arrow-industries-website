@@ -18,6 +18,8 @@ export interface BuildOption {
   custom?: boolean;
   forTypes?: string[];
   showWhenSelected?: string[];
+  /** Hidden once any of these is picked — e.g. bin colours on an aluminium bin. */
+  hideWhenSelected?: string[];
   autoFor?: string[];
   excludes?: string[];
 }
@@ -29,6 +31,8 @@ export interface BuildGroup {
   role: string;
   /** Decided automatically by the build, so never shown as a choice. */
   hidden: boolean;
+  /** No default — the customer has to choose (a trailer's stud pattern). */
+  mustPick: boolean;
   appliesTo: string[];
   section: string;
   options: BuildOption[];
@@ -96,6 +100,7 @@ function toOption(o: Raw): BuildOption {
     custom: o.custom === true || undefined,
     forTypes: ids(o.forTypes),
     showWhenSelected: ids(o.showWhenSelected),
+    hideWhenSelected: ids(o.hideWhenSelected),
     autoFor: ids(o.autoFor),
     excludes: ids(o.excludes),
   };
@@ -111,6 +116,7 @@ export function toBuildConfig(raw: Raw): BuildConfig {
         multi: g.multi === true,
         role: text(g.role) || "addon",
         hidden: g.hidden === true,
+        mustPick: g.mustPick === true,
         appliesTo: scope.length ? scope : text(g.categoryId) ? [text(g.categoryId)] : [],
         section: sectionFor(g),
         options: list(g.options).map(toOption),
@@ -134,9 +140,21 @@ export async function getBuildConfig(): Promise<BuildConfig | null> {
   const sb = getSupabaseAdmin();
   if (!sb) return null;
   try {
-    const { data, error } = await sb.storage.from("app-config").download("quote-configurator.json");
-    if (error || !data) return null;
-    const config = toBuildConfig(JSON.parse(await data.text()) as Raw);
+    // Read past the Storage CDN, the same as the roadworthy settings: a plain
+    // download() can hand back the file from up to an hour before staff
+    // changed it in the dashboard.
+    let body: string | null = null;
+    const { data: signed } = await sb.storage.from("app-config").createSignedUrl("quote-configurator.json", 60);
+    if (signed?.signedUrl) {
+      const res = await fetch(`${signed.signedUrl}&_=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) body = await res.text();
+    }
+    if (body === null) {
+      const { data, error } = await sb.storage.from("app-config").download("quote-configurator.json");
+      if (error || !data) return null;
+      body = await data.text();
+    }
+    const config = toBuildConfig(JSON.parse(body) as Raw);
     return config.categories.length > 0 ? config : null;
   } catch (err) {
     console.error("[build-options] read failed", err);
