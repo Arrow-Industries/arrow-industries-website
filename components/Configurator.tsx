@@ -107,7 +107,41 @@ function Step({
   );
 }
 
-type Pricing = { ex: number; gst: number; inc: number; passedOn: string[]; later: string[] };
+type Pricing = {
+  ex: number;
+  gst: number;
+  inc: number;
+  passedOn: string[];
+  later: string[];
+  /** On a quote: what it came to as sent, and what the changes add or take off. */
+  quoted?: { ex: number; inc: number; ref: string };
+  deltaInc?: number;
+};
+
+/** A sent quote opened here to change (?quote=<token>), as the dashboard hands it back. */
+interface QuoteBuild {
+  token: string;
+  ref: string;
+  build: { categoryId: string; typeId: string; selected: string[]; customVals: Record<string, string> };
+  /** Groups fixed as quoted: the body, its dimensions, anything the build decides. */
+  locked: string[];
+  prices: PriceGuide;
+  /** What the quote comes to now, as sent. */
+  quoted: { ex: number; inc: number };
+  changeRequestedAt: string | null;
+}
+type QuoteLoad =
+  | { status: "loading" }
+  | { status: "ready"; quote: QuoteBuild }
+  | { status: "closed"; why: string };
+
+const CLOSED: Record<string, string> = {
+  accepted: "This quote has been accepted, so it can't be changed here. Call us and we'll sort it.",
+  declined: "This quote was declined. Ask your contact at Arrow for a new one.",
+  "quote-expired": "This quote has expired. Ask your contact at Arrow for a current one.",
+  "link-expired": "This link has expired. Ask your contact at Arrow to send it again.",
+  "no-build": "This quote wasn't built in the configurator, so it can't be changed here. Reply to your quote instead.",
+};
 
 /** The live price guide under the build's name. */
 function PriceBlock({ pricing }: { pricing: Pricing }) {
@@ -115,9 +149,16 @@ function PriceBlock({ pricing }: { pricing: Pricing }) {
     names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return (
     <div className="cfg-price" aria-live="polite">
-      <p className="mlabel">Price guide</p>
+      <p className="mlabel">{pricing.quoted ? `Your quote ${pricing.quoted.ref}` : "Price guide"}</p>
+      {pricing.quoted && pricing.deltaInc !== 0 && (
+        <p className="cfg-price-was">
+          {money(pricing.quoted.inc)} inc GST as quoted · {pricing.deltaInc && pricing.deltaInc > 0 ? "+" : "−"}
+          {money(Math.abs(pricing.deltaInc ?? 0))}
+        </p>
+      )}
       <p className="cfg-price-inc">
-        <b>{money(pricing.inc)}</b> <span>inc GST</span>
+        <b>{money(pricing.inc)}</b>{" "}
+        <span>{pricing.quoted ? (pricing.deltaInc ? "inc GST with your changes" : "inc GST as quoted") : "inc GST"}</span>
       </p>
       <p className="cfg-price-ex">{money(pricing.ex)} ex GST</p>
       {pricing.passedOn.length > 0 && (
@@ -130,8 +171,14 @@ function PriceBlock({ pricing }: { pricing: Pricing }) {
   );
 }
 
-export function Configurator({ config, prices = null }: { config: BuildConfig; prices?: PriceGuide | null }) {
+export function Configurator({ config, prices: publicPrices = null }: { config: BuildConfig; prices?: PriceGuide | null }) {
   const router = useRouter();
+  /** Set when a customer opened their sent quote here to change it. */
+  const [quoteLoad, setQuoteLoad] = useState<QuoteLoad | null>(null);
+  const quoteMode = quoteLoad?.status === "ready" ? quoteLoad.quote : null;
+  const lockedGroups = useMemo(() => new Set(quoteMode?.locked ?? []), [quoteMode]);
+  // Their own quote's prices show whether or not the public guide is on.
+  const prices = quoteMode ? quoteMode.prices : publicPrices;
 
   const optionIndex = useMemo(() => {
     const index = new Map<string, { group: BuildGroup; option: BuildOption }>();
@@ -188,6 +235,9 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
   const [reference, setReference] = useState("");
   const [openStep, setOpenStep] = useState<string | null>("start");
   const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState("");
+  /** Sending changes on a quote: idle, sending, sent, or the error to show. */
+  const [sendState, setSendState] = useState<string>("idle");
   /** The studio look. The plain line drawing is still there at ?look=line. */
   const [real, setReal] = useState(true);
   /** The last thing changed, so the drawing can point it out. */
@@ -203,6 +253,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
     types.find((t) => /8\s*x\s*4|4-axle|3-axle$/i.test(t.name)) ?? types[0];
 
   function chooseCategory(id: string) {
+    if (quoteMode) return; // the product is fixed on a quote
     const next = config.categories.find((c) => c.id === id);
     if (!next) return;
     const first = preferredType(next.types);
@@ -217,6 +268,32 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setReal(q.get("look") !== "line");
+    const token = q.get("quote");
+    if (token) {
+      setQuoteLoad({ status: "loading" });
+      fetch(`/api/quote/${encodeURIComponent(token)}/build`, { cache: "no-store" })
+        .then(async (res) => {
+          const d = await res.json().catch(() => null);
+          if (!res.ok || !d?.ok) {
+            setQuoteLoad({ status: "closed", why: CLOSED[d?.state] ?? "This link isn't valid. Ask your contact at Arrow to send it again." });
+            return;
+          }
+          const quote: QuoteBuild = { token, ref: d.ref, build: d.build, locked: d.locked ?? [], prices: d.prices, quoted: d.quoted, changeRequestedAt: d.changeRequestedAt ?? null };
+          const cat = config.categories.find((c) => c.id === quote.build.categoryId);
+          if (!cat) {
+            setQuoteLoad({ status: "closed", why: CLOSED["no-build"] });
+            return;
+          }
+          setCategoryId(cat.id);
+          setTypeId(quote.build.typeId);
+          setSelected(new Set(quote.build.selected));
+          setTyped(quote.build.customVals ?? {});
+          setOpenStep(null);
+          setQuoteLoad({ status: "ready", quote });
+        })
+        .catch(() => setQuoteLoad({ status: "closed", why: "Your quote couldn't be loaded just now. Try again in a minute." }));
+      return;
+    }
     const wanted = q.get("product");
     const match = config.categories.find(
       (c) => c.id === q.get("category") || (wanted && productOf(c.name) === wanted),
@@ -239,6 +316,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
   }, []);
 
   function chooseType(id: string) {
+    if (quoteMode) return; // so is the chassis
     setTypeId(id);
     setSelected((prev) => startingPoint(categoryId, id, prev));
     const name = category.types.find((t) => t.id === id)?.name;
@@ -246,6 +324,13 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
   }
 
   function resetToStandard() {
+    if (quoteMode) {
+      // On a quote, "start again" means the build as quoted.
+      setSelected(new Set(quoteMode.build.selected));
+      setTyped(quoteMode.build.customVals ?? {});
+      setTouched(null);
+      return;
+    }
     setSelected(startingPoint(category.id, type?.id ?? ""));
     setTyped({});
     setTouched(null);
@@ -262,8 +347,8 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
    * Worked out from the selection each time rather than stored, so going back
    * to steel puts the steel choices back exactly as they were.
    */
-  const chosen = useMemo(() => {
-    const next = new Set(selected);
+  function expand(from: Set<string>) {
+    const next = new Set(from);
     for (let pass = 0; pass < 3; pass++) {
       let grew = false;
       for (const g of config.groups) {
@@ -280,12 +365,14 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
       if (!grew) break;
     }
     return next;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, category.id, type?.id, config]);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const chosen = useMemo(() => expand(selected), [selected, category.id, type?.id, config]);
 
   const isVisible = (o: BuildOption) => visibleWith(o, chosen);
 
   function pick(group: BuildGroup, option: BuildOption) {
+    if (lockedGroups.has(group.id)) return;
     const removing = selected.has(option.id) && (group.multi || group.role === "addon");
     touch(option.id, removing ? `Removed: ${option.name}` : `${group.name}: ${option.name}`);
     setSelected((prev) => {
@@ -360,21 +447,76 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
    * would read as the price of the trailer.
    */
   const optionPrice = (o: BuildOption) => prices?.options[o.id] ?? 0;
-  const pricing = (() => {
-    const base = prices && type ? prices.types[type.id] : undefined;
-    if (!prices || !base) return null;
-    let ex = base;
+  /** What the chosen options in a build add, and what they leave to the quote. */
+  function tally(set: Set<string>) {
+    let ex = 0;
     const passedOn: string[] = [];
     const later: string[] = [];
-    for (const { options } of inPlay)
-      for (const o of options) {
-        if (!chosen.has(o.id)) continue;
+    for (const g of config.groups) {
+      if (!appliesTo(g, category.id)) continue;
+      for (const o of g.options) {
+        if (!set.has(o.id) || !visibleWith(o, set)) continue;
         const each = optionPrice(o);
         if (each > 0) ex += each;
-        else if (prices.passedOn.includes(o.id)) passedOn.push(o.name.toLowerCase());
-        else if (prices.unpriced.includes(o.id)) later.push(o.name);
+        else if (prices?.passedOn.includes(o.id)) passedOn.push(o.name.toLowerCase());
+        else if (prices?.unpriced.includes(o.id)) later.push(o.name);
       }
-    return { ...withGst(ex), passedOn, later };
+    }
+    return { ex, passedOn, later };
+  }
+  const pricing: Pricing | null = (() => {
+    const base = prices && type ? prices.types[type.id] : undefined;
+    if (!prices || !base) return null;
+    const now = tally(chosen);
+    if (!quoteMode) return { ...withGst(base + now.ex), passedOn: now.passedOn, later: now.later };
+    /*
+     * On a quote, the starting point is the quote itself, not the guide: it
+     * may carry a discount, a hand-priced line or registration. The guide
+     * only prices the difference, and GST goes on that difference alone.
+     */
+    const was = tally(expand(new Set(quoteMode.build.selected)));
+    const delta = withGst(now.ex - was.ex);
+    const ex = Math.round((quoteMode.quoted.ex + delta.ex) * 100) / 100;
+    const inc = Math.round((quoteMode.quoted.inc + delta.inc) * 100) / 100;
+    return {
+      ex, inc, gst: Math.round((inc - ex) * 100) / 100,
+      passedOn: [], // already on the quote
+      later: now.later,
+      quoted: { ...quoteMode.quoted, ref: quoteMode.ref },
+      deltaInc: delta.inc,
+    };
+  })();
+
+  /*
+   * What's different from the quote, the way the dashboard will read it: the
+   * chosen options that can be changed, and anything typed into a custom one.
+   */
+  const openIds = (set: Set<string>) =>
+    inPlay
+      .filter(({ group }) => !lockedGroups.has(group.id))
+      .flatMap(({ group }) => group.options.filter((o) => set.has(o.id) && visibleWith(o, set)).map((o) => o.id))
+      .sort();
+  const quoteChanges = (() => {
+    if (!quoteMode) return 0;
+    const before = new Set(openIds(expand(new Set(quoteMode.build.selected))));
+    const after = new Set(openIds(chosen));
+    let n = 0;
+    for (const { group } of inPlay) {
+      if (lockedGroups.has(group.id)) continue;
+      const was = group.options.filter((o) => before.has(o.id)).map((o) => o.id);
+      const now = group.options.filter((o) => after.has(o.id)).map((o) => o.id);
+      const added = now.filter((id) => !was.includes(id)).length;
+      const removed = was.filter((id) => !now.includes(id)).length;
+      // Disc instead of drum is one change, not an add and a remove.
+      n += group.multi ? added + removed : added || removed ? 1 : 0;
+      n += now.filter(
+        (id) =>
+          was.includes(id) &&
+          optionIndex.get(id)?.option.custom &&
+          (typed[id]?.trim() ?? "") !== (quoteMode.build.customVals?.[id]?.trim() ?? ""),
+      ).length;
+    }
+    return n;
   })();
 
   const summary = [
@@ -501,7 +643,51 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
   const stepIds = ["start", ...sectionSteps.map((s) => s.section.id), "review"];
   const nextAfter = (id: string) => stepIds[stepIds.indexOf(id) + 1] ?? null;
 
-  const actions = (
+  async function sendChanges() {
+    if (!quoteMode) return;
+    setSendState("sending");
+    try {
+      const res = await fetch(`/api/quote/${encodeURIComponent(quoteMode.token)}/build`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          selected: inPlay.flatMap(({ options: shown }) => shown.filter((o) => chosen.has(o.id)).map((o) => o.id)),
+          customVals: Object.fromEntries(Object.entries(typed).filter(([id, value]) => chosen.has(id) && value.trim())),
+          note: note.trim(),
+        }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.ok) {
+        setSendState(d?.error ?? "That didn't send. Try again, or give us a call.");
+        return;
+      }
+      setSendState("sent");
+    } catch {
+      setSendState("That didn't send. Try again, or give us a call.");
+    }
+  }
+  const sendError = !["idle", "sending", "sent"].includes(sendState) ? sendState : null;
+  const backToQuote = quoteMode ? `/quote/${encodeURIComponent(quoteMode.token)}` : "/";
+
+  const actions = quoteMode ? (
+    <div className="cfg-actions">
+      {sendState === "sent" ? (
+        <p className="cfg-sent" role="status">
+          <b>Changes sent.</b> We&rsquo;ll come back to you with a revised quote.
+        </p>
+      ) : (
+        <button type="button" className="btn btn-red" disabled={!quoteChanges} onClick={() => setOpenStep("review")}>
+          {quoteChanges ? "Review and send your changes" : "Change an option to start"}{" "}
+          <span className="arrow" aria-hidden>
+            →
+          </span>
+        </button>
+      )}
+      <a className="btn btn-line" href={backToQuote}>
+        Back to your quote
+      </a>
+    </div>
+  ) : (
     <div className="cfg-actions">
       <button type="button" className="btn btn-red" onClick={requestQuote}>
         Request a quote{" "}
@@ -516,7 +702,39 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
     </div>
   );
 
+  if (quoteLoad?.status === "loading")
+    return (
+      <div className="card p-6 sm:p-8" role="status">
+        <p className="text-sm text-mute">Opening your quote&hellip;</p>
+      </div>
+    );
+  if (quoteLoad?.status === "closed")
+    return (
+      <div className="card p-6 sm:p-8">
+        <h2 className="font-display text-xl font-semibold">Your quote can&rsquo;t be changed here.</h2>
+        <p className="mt-2 text-sm leading-relaxed text-mute">{quoteLoad.why}</p>
+        <div className="cfg-actions">
+          <a className="btn btn-line" href="/configure">
+            Configure a new build
+          </a>
+        </div>
+      </div>
+    );
+
   return (
+    <>
+    {quoteMode && (
+      <div className="cfg-quote-banner">
+        <p className="mlabel">Changing your quote {quoteMode.ref}</p>
+        <p>
+          Swap extras and finishes and the price updates as you go. The body, its dimensions and the chassis stay as
+          quoted &mdash; for those, give us a call.
+          {quoteMode.changeRequestedAt && sendState !== "sent"
+            ? " You've already sent us changes on this quote; sending again replaces them."
+            : ""}
+        </p>
+      </div>
+    )}
     <div className="cfg">
       {/* The build, drawn as it stands */}
       <div className="cfg-side">
@@ -532,7 +750,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
             )}
             <button type="button" className="cfg-reset" onClick={resetToStandard}>
               <RotateCcw aria-hidden />
-              Standard build
+              {quoteMode ? "As quoted" : "Standard build"}
             </button>
           </div>
           <BuildDrawing
@@ -595,6 +813,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
                   key={c.id}
                   type="button"
                   aria-pressed={c.id === category.id}
+                  disabled={!!quoteMode && c.id !== category.id}
                   onClick={() => chooseCategory(c.id)}
                   className="cfg-product"
                 >
@@ -613,6 +832,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
                   key={t.id}
                   type="button"
                   aria-pressed={t.id === type?.id}
+                  disabled={!!quoteMode && t.id !== type?.id}
                   onClick={() => chooseType(t.id)}
                   className="cfg-chip"
                 >
@@ -740,7 +960,11 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
                       {group.name}
                       {group.role === "inclusion" && <span className="cfg-tag">Standard</span>}
                       {group.multi && group.role !== "inclusion" && <span className="cfg-tag quiet">Choose any</span>}
-                      {isOpen(group, options) && <span className="cfg-tag alert">Choose one</span>}
+                      {lockedGroups.has(group.id) ? (
+                        <span className="cfg-tag quiet">As quoted</span>
+                      ) : (
+                        isOpen(group, options) && <span className="cfg-tag alert">Choose one</span>
+                      )}
                     </legend>
                     <div className="cfg-chips">
                       {options.map((o) => {
@@ -750,6 +974,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
                             key={o.id}
                             type="button"
                             aria-pressed={on}
+                            disabled={lockedGroups.has(group.id) && !on}
                             onClick={() => pick(group, o)}
                             className="cfg-chip"
                           >
@@ -824,7 +1049,7 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
             ))}
             {pricing && (
               <div className="cfg-sheet-total">
-                <span>Price guide</span>
+                <span>{pricing.quoted ? (pricing.deltaInc ? "With your changes" : "As quoted") : "Price guide"}</span>
                 <b>{money(pricing.inc)}</b>
                 <small>inc GST · {money(pricing.ex)} ex GST</small>
               </div>
@@ -836,12 +1061,53 @@ export function Configurator({ config, prices = null }: { config: BuildConfig; p
               </p>
             )}
           </div>
-          {actions}
+          {quoteMode && sendState !== "sent" ? (
+            <div className="cfg-quote-send">
+              <label htmlFor="cfg-note" className="field-label">
+                Anything else to tell us? <span className="text-mute">(optional)</span>
+              </label>
+              <textarea
+                id="cfg-note"
+                rows={3}
+                maxLength={2000}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="field"
+              />
+              {sendError && (
+                <p className="cfg-error" role="alert">
+                  {sendError}
+                </p>
+              )}
+              <div className="cfg-actions">
+                <button
+                  type="button"
+                  className="btn btn-red"
+                  disabled={!quoteChanges || sendState === "sending"}
+                  onClick={sendChanges}
+                >
+                  {sendState === "sending"
+                    ? "Sending…"
+                    : quoteChanges
+                      ? `Send ${quoteChanges === 1 ? "this change" : `these ${quoteChanges} changes`} to Arrow`
+                      : "Change an option first"}
+                </button>
+                <a className="btn btn-line" href={backToQuote}>
+                  Back to your quote
+                </a>
+              </div>
+            </div>
+          ) : (
+            actions
+          )}
           <p className="cfg-fine">
-            Sending opens the quote form with this build attached.
+            {quoteMode
+              ? "We check every change and send you a revised quote to accept. Your current quote stays open as it is until then."
+              : "Sending opens the quote form with this build attached."}
           </p>
         </Step>
       </div>
     </div>
+    </>
   );
 }

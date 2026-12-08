@@ -65,11 +65,16 @@ const nextConfig: NextConfig = {
    * resolve from there rather than from here.
    */
   async rewrites() {
-    const dashboard = "https://dashboard.arrowindustries.com.au";
+    // DASHBOARD_REWRITE_ORIGIN is for local testing against a local dashboard
+    // only; it's not set in Vercel, so production always uses the real one.
+    const dashboard = process.env.DASHBOARD_REWRITE_ORIGIN || "https://dashboard.arrowindustries.com.au";
     return [
       { source: "/quote/:token", destination: `${dashboard}/quote/:token` },
       { source: "/quote/:token/:path*", destination: `${dashboard}/quote/:token/:path*` },
       { source: "/api/quote/:token", destination: `${dashboard}/api/quote/:token` },
+      // A sent quote's build, for the configurator to open and the customer
+      // to change (/configure?quote=<token>). Same origin, same token.
+      { source: "/api/quote/:token/build", destination: `${dashboard}/api/quote/:token/build` },
       /*
        * Where a customer watches their build — same arrangement, same reason.
        *

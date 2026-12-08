@@ -182,3 +182,14 @@
   .cfg-stage-price { display: block; margin-left: auto; font-weight: 700; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cfg-stage-price span { font: 500 9.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--stone); }
 }
+
+/* ---------- Changing a sent quote ---------- */
+.cfg-quote-banner { margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line), inset 4px 0 0 var(--red); }
+.cfg-quote-banner > p:last-child { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--text); max-width: 72ch; }
+.cfg-price-was { margin-top: 6px; font-size: 13px; color: var(--stone); font-variant-numeric: tabular-nums; }
+.cfg-quote-send { display: grid; gap: 8px; margin-top: 18px; }
+.cfg-error { font-size: 13.5px; color: var(--red); }
+.cfg-sent { font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.cfg-chip:disabled, .cfg-product:disabled { opacity: .45; cursor: not-allowed; }
+.cfg-chip:disabled:hover { border-color: #cbc7be; }
+.cfg-chip[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }
