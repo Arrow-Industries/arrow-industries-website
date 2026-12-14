@@ -95,7 +95,7 @@ const process = [
   {
     step: "02",
     title: "Drop in to the workshop",
-    body: `${site.address.line1}, ${site.address.suburb} ${site.address.state} ${site.address.postcode}.`,
+    body: `${site.address.line1}, ${site.address.suburb} ${site.address.state} ${site.address.postcode}. Arrive 15 minutes before your inspection time.`,
   },
   {
     step: "03",
@@ -119,6 +119,11 @@ const faqs = [
     question: "Do I need to book in advance?",
     answer:
       "Yes — booking ahead is essential. Inspections run Monday to Friday by appointment only. Use the booking link above, call the workshop, or scan the QR code.",
+  },
+  {
+    question: "When should I bring my vehicle in?",
+    answer:
+      "Bring the vehicle to the workshop 15 minutes before your inspection time. Vehicles that arrive late may have their booking cancelled. Please arrive close to that time rather than well ahead, so vehicles aren't left waiting outside the workshop.",
   },
   {
     question: "What does an inspection cost?",

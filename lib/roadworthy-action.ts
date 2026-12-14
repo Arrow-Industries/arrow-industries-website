@@ -361,7 +361,8 @@ export async function submitRoadworthyBooking(
               ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? detailRow("Indicative price", `<strong>${aud(service === "defect" ? defectPrice : axlePrices[String(axles)])} + GST</strong>`) : ""}
             </table>
             ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? `<p style="color:#666;font-size:13px;margin-top:2px">The indicative price is based on the vehicle details provided — the final price may change once your booking and vehicle details are confirmed.</p>` : ""}
-            <p>This isn't confirmed yet: our team will check the schedule and email you a confirmed time, usually within the same business day. Once confirmed, please plan to <strong>drop the vehicle off 15 minutes before your booking time</strong>.</p>
+            <p>This isn't confirmed yet: our team will check the schedule and email you a confirmed time, usually within the same business day. </p>
+            <p>Once confirmed, please <strong>bring the vehicle to the workshop 15 minutes before your inspection time</strong>. Vehicles that arrive late may have their booking cancelled. Please arrive close to that time rather than well ahead, so vehicles aren't left waiting outside the workshop.</p>
             <p>Need it urgently? Call us on <a href="${site.phoneHref}">${site.phone}</a>.</p>
           `),
         });

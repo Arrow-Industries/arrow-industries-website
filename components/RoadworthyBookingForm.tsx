@@ -7,7 +7,7 @@
  */
 
 import { useActionState, useEffect, useRef, useState, isValidElement, cloneElement } from "react";
-import { CalendarCheck, CheckCircle2, ChevronDown, FileText, ImagePlus, Paperclip, X } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronDown, Clock, FileText, ImagePlus, Paperclip, X } from "lucide-react";
 import { AxleDiagram } from "@/components/AxleDiagram";
 import { Button } from "@/components/Button";
 import { DateCalendar } from "@/components/DateCalendar";
@@ -398,8 +398,11 @@ export function RoadworthyBookingForm({
           within the same business day.
         </p>
         <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-mute">
-          Once confirmed, please drop the vehicle off 15 minutes before your
-          booking time.
+          Once confirmed, <strong className="text-bone">bring the vehicle to the
+          workshop 15 minutes before your inspection time</strong>. Vehicles
+          that arrive late may have their booking cancelled. Please arrive
+          close to that time rather than well ahead, so vehicles aren&rsquo;t
+          left waiting outside the workshop.
         </p>
         <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-mute">
           Need it sooner? Call us on{" "}
@@ -680,6 +683,18 @@ export function RoadworthyBookingForm({
             <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" aria-hidden />
           </div>
         </Field>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm leading-relaxed text-bone">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+        <p>
+          <strong>Bring the vehicle to the workshop 15 minutes before your inspection time.</strong>{" "}
+          Vehicles that arrive late may have their booking cancelled.
+          <span className="mt-1 block text-xs text-mute">
+            Please arrive close to that time rather than well ahead, so
+            vehicles aren&rsquo;t left waiting outside the workshop.
+          </span>
+        </p>
       </div>
 
       <Field label="Anything we should know?" name="message">
