@@ -8,10 +8,11 @@
 
 import { useActionState, useEffect, useRef, useState, isValidElement, cloneElement } from "react";
 import { CalendarCheck, CheckCircle2, ChevronDown, ImagePlus, X } from "lucide-react";
+import { AxleDiagram } from "@/components/AxleDiagram";
 import { Button } from "@/components/Button";
 import { submitRoadworthyBooking } from "@/lib/roadworthy-action";
 import { submitKeepingAnswers } from "@/lib/submit-form";
-import { getRwcSlots, type RwcSlotResult } from "@/lib/roadworthy-slots";
+import { getRwcDays, getRwcSlots, type RwcDay, type RwcSlotResult } from "@/lib/roadworthy-slots";
 import type { RwcVehicleType } from "@/lib/roadworthy";
 import { site } from "@/data/site";
 
@@ -30,6 +31,24 @@ import {
   formatBytes,
   shrinkImage as shrinkPhoto,
 } from "@/lib/upload-limits";
+
+// How the date picker names a day and groups the list by month.
+const dayLabel = (date: string) =>
+  new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00Z`));
+const monthLabel = (date: string) =>
+  new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00Z`));
+
+/** The open days ahead when the live schedule can't be reached: no counts. */
+function fallbackDays(minDate: string, openDays: number[]): RwcDay[] {
+  const out: RwcDay[] = [];
+  const d = new Date(`${minDate}T12:00:00Z`);
+  for (let i = 0; i < 56; i++) {
+    const isoDay = ((d.getUTCDay() + 6) % 7) + 1;
+    if (openDays.includes(isoDay)) out.push({ date: d.toISOString().slice(0, 10), free: -1 });
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+}
 
 function Field({
   label, name, required, hint, children,
@@ -76,6 +95,7 @@ export function RoadworthyBookingForm({
   axlePrices,
   defectPrice,
   minDate,
+  openDays,
   openDaysLabel,
 }: {
   truckTypes: RwcVehicleType[];
@@ -86,6 +106,8 @@ export function RoadworthyBookingForm({
   defectPrice: number | null;
   /** Earliest selectable preferred date (yyyy-mm-dd). */
   minDate: string;
+  /** ISO weekdays (1 = Monday) the workshop takes inspections on. */
+  openDays: number[];
   /** e.g. "Monday to Friday" — shown as the date hint. */
   openDaysLabel: string;
 }) {
@@ -108,6 +130,8 @@ export function RoadworthyBookingForm({
   const [addrOpen, setAddrOpen] = useState(false);
   const addrPicked = useRef(false);
   const [prefDate, setPrefDate] = useState("");
+  // The days on offer, read live from the workshop schedule on arrival.
+  const [dayList, setDayList] = useState<RwcDay[] | null>(null);
   const [slots, setSlots] = useState<RwcSlotResult | null>(null);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -156,6 +180,12 @@ export function RoadworthyBookingForm({
     recomputeComplete();
   }
   const selectedType = [...truckTypes, ...trailerTypes].find((t) => t.label === vehicleType);
+  // Which side of the list the chosen type sits on — it decides the drawing.
+  const vehicleKind: "truck" | "trailer" | null = !vehicleType
+    ? null
+    : vehicleType === "__other_trailer" || trailerTypes.some((t) => t.label === vehicleType)
+      ? "trailer"
+      : "truck";
 
   function syncFileInput(next: File[]) {
     // Replace the underlying <input> file list so FormData picks up the
@@ -313,6 +343,23 @@ export function RoadworthyBookingForm({
     recomputeComplete();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicleType, axles, prefDate, address]);
+
+  // Load the days on offer. If the schedule can't be reached, still list the
+  // open weekdays so a booking can be requested; staff confirm the time.
+  useEffect(() => {
+    let live = true;
+    getRwcDays()
+      .then((d) => {
+        if (live) setDayList(d.length ? d : fallbackDays(minDate, openDays));
+      })
+      .catch(() => {
+        if (live) setDayList(fallbackDays(minDate, openDays));
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Refresh the free time slots whenever the preferred date changes.
   useEffect(() => {
@@ -553,13 +600,14 @@ export function RoadworthyBookingForm({
         </Field>
       )}
 
+      <div className="grid items-start gap-5 sm:grid-cols-2">
       <Field
         label="Number of axles"
         name="axles"
         required
         hint={`Allow ${INSPECTION_TIME} for the inspection.`}
       >
-        <div className="relative sm:max-w-[calc(50%-0.625rem)]">
+        <div className="relative">
           <select
             id="axles"
             name="axles"
@@ -578,6 +626,8 @@ export function RoadworthyBookingForm({
           <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" aria-hidden />
         </div>
       </Field>
+      {vehicleKind && axles && <AxleDiagram kind={vehicleKind} type={vehicleType} axles={Number(axles)} />}
+      </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Vehicle make" name="vehicleMake" required>
@@ -598,17 +648,38 @@ export function RoadworthyBookingForm({
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Preferred date" name="preferredDate" required hint={`Inspections run ${openDaysLabel}, by appointment.`}>
-          <input
-            id="preferredDate"
-            name="preferredDate"
-            type="date"
-            required
-            min={minDate}
-            value={prefDate}
-            onChange={(e) => setPrefDate(e.target.value)}
-            className={inputBase + " [color-scheme:dark]"}
-          />
+        <Field
+          label="Preferred date"
+          name="preferredDate"
+          required
+          hint={dayList ? `Inspections run ${openDaysLabel}, by appointment.` : "Checking the schedule…"}
+        >
+          <div className="relative">
+            <select
+              id="preferredDate"
+              name="preferredDate"
+              required
+              value={prefDate}
+              onChange={(e) => setPrefDate(e.target.value)}
+              disabled={!dayList}
+              className={inputBase + " appearance-none pr-10 disabled:opacity-60"}
+            >
+              <option value="">{dayList ? "Select a date…" : "Loading dates…"}</option>
+              {[...new Set((dayList ?? []).map((d) => monthLabel(d.date)))].map((month) => (
+                <optgroup key={month} label={month}>
+                  {(dayList ?? [])
+                    .filter((d) => monthLabel(d.date) === month)
+                    .map((d) => (
+                      <option key={d.date} value={d.date} disabled={d.free === 0}>
+                        {dayLabel(d.date)}
+                        {d.free === 0 ? " — fully booked" : ""}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" aria-hidden />
+          </div>
         </Field>
         <Field
           label="Preferred time"

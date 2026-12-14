@@ -280,7 +280,7 @@ export default async function RoadworthyPage() {
             </div>
           </div>
           <div className="card p-4 sm:p-7">
-            <RoadworthyBookingForm truckTypes={truckTypes} trailerTypes={trailerTypes} axlePrices={showPrices ? axlePrices : null} defectPrice={showPrices ? defectPrice : null} minDate={minDate} openDaysLabel={openDaysLabel} />
+            <RoadworthyBookingForm truckTypes={truckTypes} trailerTypes={trailerTypes} axlePrices={showPrices ? axlePrices : null} defectPrice={showPrices ? defectPrice : null} minDate={minDate} openDays={days} openDaysLabel={openDaysLabel} />
           </div>
         </div>
       </section>

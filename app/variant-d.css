@@ -234,6 +234,13 @@ footer { background: var(--night); color: #8d8a84; font-size: 14px; padding: 48p
 .seg span { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 600; background: #fff; }
 .seg span.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
+/* ---------- Roadworthy booking: the axle drawing ---------- */
+.axle-fig { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 10px 14px 12px; }
+.axle-fig svg { display: block; width: 100%; height: auto; max-height: 132px; }
+.axle-fig .axle-n { font: 500 10px var(--mono); fill: var(--color-accent-text); }
+.axle-fig figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--stone); }
+.axle-fig figcaption b { color: var(--ink); font-weight: 600; }
+
 /* ---------- Builds gallery ---------- */
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .gallery .shot.wide { grid-column: span 2; }
