@@ -12,6 +12,10 @@
  */
 
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  RWC_HORIZON_DAYS as HORIZON_DAYS, asRwcKind, rwcBookableRange, rwcClosuresOn, rwcDurations, rwcKindMins, rwcLeadDays,
+  type RwcKind,
+} from "@/lib/roadworthy-rules";
 
 export interface RwcSlot {
   /** 24h "HH:MM" — stored as the preferred time. */
@@ -55,9 +59,6 @@ function melParts(iso: string): { date: string; minutes: number } {
 type Win = { start: number; end: number };
 type Admin = NonNullable<ReturnType<typeof getSupabaseAdmin>>;
 
-/** How far ahead the date picker reaches. */
-const HORIZON_DAYS = 56;
-
 /** The dashboard's roadworthy settings, or null when they can't be read. */
 async function loadConfig(sb: Admin | null): Promise<Record<string, unknown> | null> {
   if (!sb) return null;
@@ -90,12 +91,17 @@ interface DayPlan {
   blocked: Win[];
 }
 
-/** The workshop's hours, breaks and closures for one date. */
-function planDay(cfg: Record<string, unknown> | null, date: string): DayPlan {
+/**
+ * The workshop's hours, breaks and closures for one date. The slots are cut at
+ * the length of the kind being booked: a 2nd inspection or a defect clearance
+ * is a short job, and offering it only the full inspection's slots hid most of
+ * the times it could have.
+ */
+function planDay(cfg: Record<string, unknown> | null, date: string, kind: RwcKind): DayPlan {
   const isoDay = ((new Date(date + "T12:00:00").getDay() + 6) % 7) + 1;
   let dayStart = "06:00";
   let dayEnd = "16:00";
-  let slotMins = 90;
+  const slotMins = rwcKindMins(rwcDurations(cfg), kind);
   const blocked: Win[] = [];
   const plan = (closed: boolean, closedReason?: string): DayPlan => {
     const startMin = toMin(dayStart);
@@ -104,15 +110,12 @@ function planDay(cfg: Record<string, unknown> | null, date: string): DayPlan {
   // No config reachable — default schedule is Mon–Fri.
   if (!cfg) return plan(![1, 2, 3, 4, 5].includes(isoDay));
   try {
-    // Closures (public holidays, shutdown weeks) win outright.
-    const onDate = (Array.isArray(cfg.closures) ? cfg.closures : []).filter(
-      (c: { from?: string; to?: string }) => YMD.test(c?.from ?? "") && YMD.test(c?.to ?? "") && c.from! <= date && date <= c.to!,
-    );
-    // A closure with no times shuts the whole day; with times it just
-    // blocks that window.
-    const wholeDay = onDate.find((c: { start?: string; end?: string }) => !HHMM.test(c?.start ?? "") || !HHMM.test(c?.end ?? ""));
-    if (wholeDay) return plan(true, String(wholeDay.reason ?? "") || undefined);
-    for (const c of onDate) blocked.push({ start: toMin(c.start), end: toMin(c.end) });
+    // Closures (public holidays, shutdown weeks) win outright. A closure
+    // with no times shuts the whole day; with times it just blocks that
+    // window. The booking action reads them through the same rule.
+    const shut = rwcClosuresOn(cfg.closures, date);
+    if (shut.wholeDay) return plan(true, shut.wholeDay.reason || undefined);
+    blocked.push(...shut.windows);
 
     // Recurring block-outs (lunch, standing meetings).
     for (const b of Array.isArray(cfg.breaks) ? cfg.breaks : []) {
@@ -121,8 +124,6 @@ function planDay(cfg: Record<string, unknown> | null, date: string): DayPlan {
       if (days.length && !days.includes(isoDay)) continue;
       blocked.push({ start: toMin(b.start), end: toMin(b.end) });
     }
-
-    if (Number(cfg.durationMins) >= 15) slotMins = Math.round(Number(cfg.durationMins));
 
     if (cfg.hours && typeof cfg.hours === "object") {
       const h = (cfg.hours as Record<string, { start?: string; end?: string } | null>)[String(isoDay)];
@@ -204,18 +205,19 @@ const addDays = (date: string, n: number) => {
  * still free. Closed days are left out; a fully booked day comes back with
  * free: 0 so the picker can show it as taken.
  */
-export async function getRwcDays(): Promise<RwcDay[]> {
+export async function getRwcDays(kindRaw?: unknown): Promise<RwcDay[]> {
+  // Called from the browser, so the kind is whatever was sent: read, not trusted.
+  const kind = asRwcKind(kindRaw);
   const sb = getSupabaseAdmin();
   const cfg = await loadConfig(sb);
-  const lead = Number.isFinite(Number(cfg?.leadDays)) ? Math.max(0, Math.round(Number(cfg?.leadDays))) : 1;
   const today = melParts(new Date().toISOString()).date;
-  const first = addDays(today, lead);
+  const { first } = rwcBookableRange(today, rwcLeadDays(cfg?.leadDays));
   const busy = await loadBusy(sb, first, HORIZON_DAYS);
 
   const days: RwcDay[] = [];
   for (let i = 0; i < HORIZON_DAYS; i++) {
     const date = addDays(first, i);
-    const plan = planDay(cfg, date);
+    const plan = planDay(cfg, date, kind);
     if (plan.closed) continue;
     const free = freeSlots(plan, busy.get(date) ?? [], date).length;
     // Today with nothing left is over, not "fully booked" — leave it out.
@@ -225,10 +227,10 @@ export async function getRwcDays(): Promise<RwcDay[]> {
   return days;
 }
 
-export async function getRwcSlots(date: string): Promise<RwcSlotResult> {
+export async function getRwcSlots(date: string, kindRaw?: unknown): Promise<RwcSlotResult> {
   if (!YMD.test(date)) return { closed: false, slots: [] };
   const sb = getSupabaseAdmin();
-  const plan = planDay(await loadConfig(sb), date);
+  const plan = planDay(await loadConfig(sb), date, asRwcKind(kindRaw));
   if (plan.closed) return { closed: true, closedReason: plan.closedReason, slots: [] };
   const busy = await loadBusy(sb, date, 1);
   return { closed: false, slots: freeSlots(plan, busy.get(date) ?? [], date) };

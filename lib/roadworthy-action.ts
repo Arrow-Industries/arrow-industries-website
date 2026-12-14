@@ -21,6 +21,9 @@ import { uploadLeadAttachments } from "@/lib/lead-attachments";
 import { notifyDashboardNewRwcBooking } from "@/lib/notify-dashboard";
 import { getRwcBookingOptions } from "@/lib/roadworthy";
 import { getRwcSlots } from "@/lib/roadworthy-slots";
+import {
+  isoWeekday, rwcCleanTime, rwcClock, rwcClosuresOn, rwcDateProblem, rwcKindMins, rwcKindOf, rwcToMin, rwcTooLong, rwcWindowHit, shopToday,
+} from "@/lib/roadworthy-rules";
 import { site } from "@/data/site";
 
 type SubmitResult =
@@ -105,11 +108,24 @@ export async function submitRoadworthyBooking(
   // "Other…" options carry a __other_* value; the real type is typed in.
   const vehicleType = vehicleTypeRaw.startsWith("__other") ? vehicleTypeOther : vehicleTypeRaw;
   const axlesRaw = String(formData.get("axles") ?? "").trim();
-  // 1st inspection or a re-inspection after a fail (staff confirm free at approval).
-  const inspectionRound = String(formData.get("inspectionRound") ?? "") === "second" ? "second" : "first";
+  // 1st inspection or a re-inspection after a fail (staff confirm free at
+  // approval). Only a roadworthy can be a 2nd inspection here: the form keeps
+  // the answer when the customer switches to a defect clearance, and it must
+  // not come along.
+  const kind = rwcKindOf(service, String(formData.get("inspectionRound") ?? ""));
+  const inspectionRound = kind === "second" ? "second" : "first";
   const preferredDate = String(formData.get("preferredDate") ?? "").trim();
-  const preferredTime = String(formData.get("preferredTime") ?? "").trim();
+  const preferredTimeRaw = String(formData.get("preferredTime") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
+
+  // Nothing typed is saved longer than its field allows. Checked before
+  // anything else so the answer names the field instead of failing on a rule
+  // further down that the extra text happened to trip.
+  const tooLong = rwcTooLong({
+    firstName, lastName, companyName: company, abn, email, phone, licenceNumber: licence, address,
+    vehicleType: vehicleTypeRaw, vehicleTypeOther, vehicleMake: make, vehicleModel: model, vin, rego, message,
+  });
+  if (tooLong) return { ok: false, error: tooLong.error, field: tooLong.field };
 
   if (!firstName) return { ok: false, error: "Please provide your first name.", field: "firstName" };
   if (!lastName) return { ok: false, error: "Please provide your last name.", field: "lastName" };
@@ -143,34 +159,58 @@ export async function submitRoadworthyBooking(
   if (vin.replace(/\s/g, "").length < 5)
     return { ok: false, error: "Please provide the VIN (it's on the compliance plate).", field: "vin" };
 
-  const { leadDays, days, closures, axlePrices, defectPrice, durationMins, showPrices } = await getRwcBookingOptions();
+  const options = await getRwcBookingOptions();
+  const { leadDays, days, closures, axlePrices, defectPrice, showPrices } = options;
+  // A 2nd inspection and a defect clearance are short jobs. The request is
+  // saved, and its time checked, at the length of what is being asked for.
+  const visitMins = rwcKindMins(options, kind);
 
   if (!preferredDate || !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate))
     return { ok: false, error: "Please pick a preferred date.", field: "preferredDate" };
-  const chosen = new Date(preferredDate + "T12:00:00");
-  if (Number.isNaN(chosen.getTime()))
+  // Counted from today at the workshop. The server's own day is UTC, which is
+  // still yesterday here until about 11 am, and let a same-day date through a
+  // one-day notice period. The far end is the last day the calendar offers.
+  const dateProblem = rwcDateProblem(preferredDate, shopToday(), leadDays);
+  if (dateProblem === "invalid")
     return { ok: false, error: "Please pick a valid date.", field: "preferredDate" };
-  const min = new Date();
-  min.setHours(0, 0, 0, 0);
-  min.setDate(min.getDate() + leadDays);
-  if (chosen < min)
+  if (dateProblem === "too-soon")
     return {
       ok: false,
       error: leadDays > 0 ? `Bookings need at least ${leadDays} day${leadDays === 1 ? "" : "s"} notice — please pick a later date.` : "Please pick a date from today onwards.",
       field: "preferredDate",
     };
-  const isoDay = ((chosen.getDay() + 6) % 7) + 1;
+  if (dateProblem === "too-far")
+    return { ok: false, error: "That date is further ahead than we are booking yet. Please pick an earlier date, or call us.", field: "preferredDate" };
+  const isoDay = isoWeekday(preferredDate);
   if (!days.includes(isoDay)) {
     const open = days.map((d) => DAY_NAMES[d]).filter(Boolean).join(", ");
     return { ok: false, error: `Inspections run ${open} — please pick one of those days.`, field: "preferredDate" };
   }
-  const closure = closures.find((c) => c.from <= preferredDate && preferredDate <= c.to);
-  if (closure)
+  // A closure with no times shuts the day. One with times only takes that
+  // window out: the calendar offers the rest of the day, so the day itself is
+  // not refused here.
+  const shut = rwcClosuresOn(closures, preferredDate);
+  if (shut.wholeDay)
     return {
       ok: false,
-      error: `We're closed that day${closure.reason ? ` (${closure.reason})` : ""} — please pick another date.`,
+      error: `We're closed that day${shut.wholeDay.reason ? ` (${shut.wholeDay.reason})` : ""} — please pick another date.`,
       field: "preferredDate",
     };
+
+  // "any", or a time from the picker. Anything else was not typed by our form
+  // and used to be saved as it came.
+  const preferredTime = rwcCleanTime(preferredTimeRaw);
+  if (preferredTime === null)
+    return { ok: false, error: "Please pick a time from the list, or choose Any time.", field: "preferredTime" };
+  if (preferredTime !== "any") {
+    const hit = rwcWindowHit(shut.windows, rwcToMin(preferredTime), visitMins);
+    if (hit)
+      return {
+        ok: false,
+        error: `We're closed from ${rwcClock(hit.start)} to ${rwcClock(hit.end)} that day${hit.reason ? ` (${hit.reason})` : ""}. Please pick another time.`,
+        field: "preferredTime",
+      };
+  }
 
   // Optional photos and paperwork (a defect notice, an earlier report, rego
   // papers): images, PDFs and Word documents. Sizes are enforced by
@@ -205,7 +245,7 @@ export async function submitRoadworthyBooking(
   // else may have been confirmed into the slot since the page loaded.
   if (/^\d{2}:\d{2}$/.test(preferredTime)) {
     try {
-      const live = await getRwcSlots(preferredDate);
+      const live = await getRwcSlots(preferredDate, kind);
       if (!live.closed && live.slots.length && !live.slots.some((s) => s.value === preferredTime))
         return {
           ok: false,
@@ -221,11 +261,11 @@ export async function submitRoadworthyBooking(
   if (!limited.ok)
     return { ok: false, error: "Too many requests — please wait a moment and try again, or call us." };
 
-  const serviceLabel = service === "defect" ? "defect clearance certificate" : "roadworthy inspection";
+  const serviceLabel = kind === "defect" ? "defect clearance certificate" : kind === "second" ? "2nd inspection" : "roadworthy inspection";
   const name = `${firstName} ${lastName}`;
   const vehicleText = [year, make, model].filter(Boolean).join(" ");
   // "any" or an "HH:MM" slot from the live schedule picker.
-  const timeStored = !preferredTime || preferredTime === "any" ? "Any time" : preferredTime;
+  const timeStored = preferredTime === "any" ? "Any time" : preferredTime;
   const timeLabel = /^\d{2}:\d{2}$/.test(timeStored)
     ? (() => {
         const [h, m] = timeStored.split(":").map(Number);
@@ -252,8 +292,12 @@ export async function submitRoadworthyBooking(
       rego: rego || null,
       vehicle: vehicleText,
       vehicle_type: vehicleType,
-      price: service === "defect" ? defectPrice : axlePrices[String(axles)] ?? null,
-      duration_mins: durationMins,
+      // A 2nd inspection is free inside 14 days of the first and a full
+      // inspection after it, and only the workshop can tell which. No price is
+      // saved for one: the dashboard reads "none" as "set at approval", where
+      // a 0 would say it had already been decided free.
+      price: kind === "second" ? null : kind === "defect" ? defectPrice : axlePrices[String(axles)] ?? null,
+      duration_mins: visitMins,
       preferred_date: preferredDate,
       preferred_time: timeStored,
       notes: message || null,
@@ -308,7 +352,7 @@ export async function submitRoadworthyBooking(
       }
     };
     const rows = [
-      ["Service", service === "defect" ? "Defect clearance certificate" : "Roadworthy inspection (RWC)"],
+      ["Service", kind === "defect" ? "Defect clearance certificate" : kind === "second" ? "Roadworthy 2nd inspection (re-inspection)" : "Roadworthy inspection (RWC)"],
       ["Name", name],
       ["Company", dash(company)],
       ["ABN", dash(abn)],
@@ -344,8 +388,14 @@ export async function submitRoadworthyBooking(
       console.error("[roadworthy] staff email error (non-fatal):", err);
     }
 
-    // 3) Customer acknowledgement.
-    if (email) {
+    // 3) Customer acknowledgement. Only once the request has landed
+    //    somewhere: saved, or in front of staff. Sent regardless, a customer
+    //    could read the error on the page and then "we've received your
+    //    request" in their inbox, for a request nobody has.
+    if (email && (saved || emailed)) {
+      // A 2nd inspection is never quoted the full price, here or on the form.
+      const listPrice = kind === "second" ? null : kind === "defect" ? defectPrice : axlePrices[String(axles)];
+      const pricedRow = showPrices && listPrice != null;
       try {
         await sendAs({
           to: email,
@@ -358,9 +408,10 @@ export async function submitRoadworthyBooking(
               ${service === "defect" ? detailRow("Service", "<strong>Heavy Vehicle Defect Clearance Certificate</strong>") : ""}
               ${detailRow("Vehicle type", `${escapeHtml(vehicleType)} · ${axles} axle${axles === 1 ? "" : "s"}`)}
               ${detailRow("Requested", `<strong>${escapeHtml(longDate(preferredDate))}</strong> · ${escapeHtml(timeLabel)}`)}
-              ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? detailRow("Indicative price", `<strong>${aud(service === "defect" ? defectPrice : axlePrices[String(axles)])} + GST</strong>`) : ""}
+              ${pricedRow ? detailRow("Indicative price", `<strong>${aud(listPrice)} + GST</strong>`) : ""}
+              ${showPrices && kind === "second" ? detailRow("Price", "Free if it is within 14 days of your first inspection; we confirm when we approve it.") : ""}
             </table>
-            ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? `<p style="color:#666;font-size:13px;margin-top:2px">The indicative price is based on the vehicle details provided — the final price may change once your booking and vehicle details are confirmed.</p>` : ""}
+            ${pricedRow ? `<p style="color:#666;font-size:13px;margin-top:2px">The indicative price is based on the vehicle details provided — the final price may change once your booking and vehicle details are confirmed.</p>` : ""}
             <p>This isn't confirmed yet: our team will check the schedule and email you a confirmed time, usually within the same business day. </p>
             <p>Once confirmed, please <strong>bring the vehicle to the workshop 15 minutes before your inspection time</strong>. Vehicles that arrive late may have their booking cancelled. Please arrive close to that time rather than well ahead, so vehicles aren't left waiting outside the workshop.</p>
             <p>Need it urgently? Call us on <a href="${site.phoneHref}">${site.phone}</a>.</p>

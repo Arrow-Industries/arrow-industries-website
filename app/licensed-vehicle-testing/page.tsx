@@ -20,6 +20,7 @@ import { site } from "@/data/site";
 import { RoadworthyBookingForm } from "@/components/RoadworthyBookingForm";
 import { RoadworthyUnavailable } from "@/components/RoadworthyUnavailable";
 import { getRwcBookingOptions } from "@/lib/roadworthy";
+import { rwcBookableRange, shopToday } from "@/lib/roadworthy-rules";
 import { flags } from "@/data/flags";
 
 const SLUG = "licensed-vehicle-testing";
@@ -183,9 +184,9 @@ export default async function RoadworthyPage() {
     const h = hoursByDay[String(d)];
     return { label: weekdayNames[d], time: h ? `${fmt12(h.start)} – ${fmt12(h.end)}` : "Closed" };
   });
-  const minDateObj = new Date();
-  minDateObj.setDate(minDateObj.getDate() + leadDays);
-  const minDate = minDateObj.toISOString().slice(0, 10);
+  // Today at the workshop, not on the server: the server's day is UTC, which
+  // is still yesterday in Melbourne until about 11 am.
+  const minDate = rwcBookableRange(shopToday(), leadDays).first;
   const dayNames = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const sortedDays = [...days].sort((a, b) => a - b);
   const openDaysLabel =

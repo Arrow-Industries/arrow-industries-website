@@ -15,6 +15,7 @@ import { submitRoadworthyBooking } from "@/lib/roadworthy-action";
 import { submitKeepingAnswers } from "@/lib/submit-form";
 import { getRwcDays, getRwcSlots, type RwcDay, type RwcSlotResult } from "@/lib/roadworthy-slots";
 import type { RwcVehicleType } from "@/lib/roadworthy";
+import { RWC_FIELD_MAX, RWC_HORIZON_DAYS, rwcKindOf } from "@/lib/roadworthy-rules";
 import { site } from "@/data/site";
 
 // What customers are told to allow on the day.
@@ -37,7 +38,7 @@ import {
 function fallbackDays(minDate: string, openDays: number[]): RwcDay[] {
   const out: RwcDay[] = [];
   const d = new Date(`${minDate}T12:00:00Z`);
-  for (let i = 0; i < 56; i++) {
+  for (let i = 0; i < RWC_HORIZON_DAYS; i++) {
     const isoDay = ((d.getUTCDay() + 6) % 7) + 1;
     if (openDays.includes(isoDay)) out.push({ date: d.toISOString().slice(0, 10), free: -1 });
     d.setUTCDate(d.getUTCDate() + 1);
@@ -115,6 +116,9 @@ export function RoadworthyBookingForm({
   const pendingSave = useRef<Record<string, string> | null>(null);
   const [service, setService] = useState<"rwc" | "defect">("rwc");
   const [inspectionRound, setInspectionRound] = useState<"first" | "second">("first");
+  // What is being booked. A defect clearance is never a 2nd inspection, even
+  // when that answer is still held from before the customer switched to it.
+  const kind = rwcKindOf(service, inspectionRound);
   const [company, setCompany] = useState("");
   const [abn, setAbn] = useState("");
   const [abnCheck, setAbnCheck] = useState<{ state: "idle" | "checking" | "ok" | "invalid" | "nomatch"; name?: string; gst?: boolean }>({ state: "idle" });
@@ -346,10 +350,12 @@ export function RoadworthyBookingForm({
   }, [vehicleType, axles, prefDate, address]);
 
   // Load the days on offer. If the schedule can't be reached, still list the
-  // open weekdays so a booking can be requested; staff confirm the time.
+  // open weekdays so a booking can be requested; staff confirm the time. Read
+  // again when the kind changes: a short job fits where a full inspection
+  // does not, so the free counts differ.
   useEffect(() => {
     let live = true;
-    getRwcDays()
+    getRwcDays(kind)
       .then((d) => {
         if (live) setDayList(d.length ? d : fallbackDays(minDate, openDays));
       })
@@ -360,9 +366,10 @@ export function RoadworthyBookingForm({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [kind]);
 
-  // Refresh the free time slots whenever the preferred date changes.
+  // Refresh the free time slots whenever the preferred date changes, or the
+  // kind does: the times are cut at the length of what is being booked.
   useEffect(() => {
     if (!prefDate) {
       setSlots(null);
@@ -370,7 +377,7 @@ export function RoadworthyBookingForm({
     }
     let live = true;
     setSlotsLoading(true);
-    getRwcSlots(prefDate)
+    getRwcSlots(prefDate, kind)
       .then((s) => {
         if (live) setSlots(s);
       })
@@ -383,7 +390,7 @@ export function RoadworthyBookingForm({
     return () => {
       live = false;
     };
-  }, [prefDate]);
+  }, [prefDate, kind]);
 
   if (state?.ok) {
     return (
@@ -451,7 +458,10 @@ export function RoadworthyBookingForm({
         </div>
       </fieldset>
 
-      <input type="hidden" name="inspectionRound" value={inspectionRound} />
+      {/* Sent from the kind, not the button last pressed: the buttons are
+          hidden for a defect clearance, and a "2nd inspection" chosen before
+          switching used to be sent with it. */}
+      <input type="hidden" name="inspectionRound" value={kind === "second" ? "second" : "first"} />
       {service === "rwc" && (
         <fieldset>
           <legend className="field-label mb-2">Is this a re-inspection?</legend>
@@ -459,7 +469,7 @@ export function RoadworthyBookingForm({
             {(
               [
                 ["first", "1st inspection", "Your vehicle's roadworthy inspection."],
-                ["second", "2nd inspection", "Re-inspection after a failed check — bring your original report. Free within 14 days if we did the first."],
+                ["second", "2nd inspection", "Re-inspection after a failed check — bring your original report. Free if it is within 14 days of your first inspection with us; we confirm when we approve it."],
               ] as const
             ).map(([value, title, desc]) => (
               <button
@@ -481,13 +491,13 @@ export function RoadworthyBookingForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="First name" name="firstName" required>
-          <input id="firstName" name="firstName" type="text" required autoComplete="given-name" className={inputBase} />
+          <input id="firstName" name="firstName" type="text" required maxLength={RWC_FIELD_MAX.firstName} autoComplete="given-name" className={inputBase} />
         </Field>
         <Field label="Last name" name="lastName" required>
-          <input id="lastName" name="lastName" type="text" required autoComplete="family-name" className={inputBase} />
+          <input id="lastName" name="lastName" type="text" required maxLength={RWC_FIELD_MAX.lastName} autoComplete="family-name" className={inputBase} />
         </Field>
         <Field label="ABN" name="abn" hint="Required when booking as a company — goes on the invoice.">
-          <input id="abn" name="abn" type="text" inputMode="numeric" placeholder="11 digits" value={abn} onChange={(e) => setAbn(e.target.value)} className={inputBase} />
+          <input id="abn" name="abn" type="text" inputMode="numeric" placeholder="11 digits" maxLength={RWC_FIELD_MAX.abn} value={abn} onChange={(e) => setAbn(e.target.value)} className={inputBase} />
           {abnCheck.state === "checking" ? (
             <p className="mt-1 text-xs text-mute">Checking the ABN…</p>
           ) : abnCheck.state === "ok" ? (
@@ -499,19 +509,19 @@ export function RoadworthyBookingForm({
           ) : null}
         </Field>
         <Field label="Company name" name="companyName" hint="Auto-filled from your ABN — edit if needed.">
-          <input id="companyName" name="companyName" type="text" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" className={inputBase} />
+          <input id="companyName" name="companyName" type="text" maxLength={RWC_FIELD_MAX.companyName} value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" className={inputBase} />
         </Field>
         <Field label="Email" name="email" required hint="Your confirmation goes here.">
-          <input id="email" name="email" type="email" required autoComplete="email" className={inputBase} />
+          <input id="email" name="email" type="email" required maxLength={RWC_FIELD_MAX.email} autoComplete="email" className={inputBase} />
         </Field>
         <Field label="Phone" name="phone" required hint="Australian mobile — saved as +61.">
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-mute">+61</span>
-            <input id="phone" name="phone" type="tel" required autoComplete="tel" inputMode="tel" placeholder="412 345 678" className={inputBase + " pl-12"} />
+            <input id="phone" name="phone" type="tel" required maxLength={RWC_FIELD_MAX.phone} autoComplete="tel" inputMode="tel" placeholder="412 345 678" className={inputBase + " pl-12"} />
           </div>
         </Field>
         <Field label="Driver licence number" name="licenceNumber" required hint="Needed for the inspection paperwork.">
-          <input id="licenceNumber" name="licenceNumber" type="text" className={inputBase} />
+          <input id="licenceNumber" name="licenceNumber" type="text" maxLength={RWC_FIELD_MAX.licenceNumber} className={inputBase} />
         </Field>
         <Field label="Residential address" name="address" required hint="As shown on your driver licence.">
           <div className="relative">
@@ -520,6 +530,7 @@ export function RoadworthyBookingForm({
               name="address"
               type="text"
               required
+              maxLength={RWC_FIELD_MAX.address}
               autoComplete="street-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
@@ -597,6 +608,7 @@ export function RoadworthyBookingForm({
             name="vehicleTypeOther"
             type="text"
             required
+            maxLength={RWC_FIELD_MAX.vehicleTypeOther}
             autoFocus
             placeholder={vehicleType === "__other_trailer" ? "e.g. Extendable trailer" : "e.g. Tilt tray"}
             className={inputBase}
@@ -633,19 +645,19 @@ export function RoadworthyBookingForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Vehicle make" name="vehicleMake" required>
-          <input id="vehicleMake" name="vehicleMake" type="text" placeholder="e.g. Kenworth" className={inputBase} />
+          <input id="vehicleMake" name="vehicleMake" type="text" maxLength={RWC_FIELD_MAX.vehicleMake} placeholder="e.g. Kenworth" className={inputBase} />
         </Field>
         <Field label="Vehicle model" name="vehicleModel" required>
-          <input id="vehicleModel" name="vehicleModel" type="text" placeholder="e.g. T410" className={inputBase} />
+          <input id="vehicleModel" name="vehicleModel" type="text" maxLength={RWC_FIELD_MAX.vehicleModel} placeholder="e.g. T410" className={inputBase} />
         </Field>
         <Field label="Build year" name="vehicleYear" required>
           <input id="vehicleYear" name="vehicleYear" type="number" inputMode="numeric" placeholder="e.g. 2019" className={inputBase} />
         </Field>
         <Field label="VIN" name="vin" required hint="On the compliance / build plate.">
-          <input id="vin" name="vin" type="text" placeholder="17 characters" className={inputBase + " uppercase"} />
+          <input id="vin" name="vin" type="text" maxLength={RWC_FIELD_MAX.vin} placeholder="17 characters" className={inputBase + " uppercase"} />
         </Field>
         <Field label="Registration (rego)" name="rego" hint="Optional — leave blank if unregistered.">
-          <input id="rego" name="rego" type="text" placeholder="e.g. ABC 123" className={inputBase + " uppercase"} />
+          <input id="rego" name="rego" type="text" maxLength={RWC_FIELD_MAX.rego} placeholder="e.g. ABC 123" className={inputBase + " uppercase"} />
         </Field>
       </div>
 
@@ -698,7 +710,7 @@ export function RoadworthyBookingForm({
       </div>
 
       <Field label="Anything we should know?" name="message">
-        <textarea id="message" name="message" rows={3} placeholder="e.g. failed items from a previous inspection, fleet booking, access notes…" className={inputBase + " resize-none"} />
+        <textarea id="message" name="message" rows={3} maxLength={RWC_FIELD_MAX.message} placeholder="e.g. failed items from a previous inspection, fleet booking, access notes…" className={inputBase + " resize-none"} />
       </Field>
 
       <Field
@@ -790,7 +802,7 @@ export function RoadworthyBookingForm({
         </p>
       )}
 
-      {complete && service === "defect" && defectPrice != null && (
+      {complete && kind === "defect" && defectPrice != null && (
         <div className="rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-bone">
           Defect clearance certificate: <strong>${defectPrice} + GST</strong> per certificate · allow {INSPECTION_TIME} on the day.
           <span className="mt-1 block text-xs text-mute">
@@ -798,7 +810,14 @@ export function RoadworthyBookingForm({
           </span>
         </div>
       )}
-      {complete && service === "rwc" && axlePrices && axles && axlePrices[axles] != null && (
+      {/* A 2nd inspection is never shown the full price. Like the prices, the
+          line only appears while the dashboard has prices switched on. */}
+      {complete && kind === "second" && axlePrices && (
+        <div className="rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-bone">
+          2nd inspection: <strong>free if it is within 14 days of your first inspection</strong>; we confirm when we approve it.
+        </div>
+      )}
+      {complete && kind === "rwc" && axlePrices && axles && axlePrices[axles] != null && (
         <div className="rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-bone">
           Estimated inspection price: <strong>${axlePrices[axles]} + GST</strong> · allow {INSPECTION_TIME} on the day.
           <span className="mt-1 block text-xs text-mute">

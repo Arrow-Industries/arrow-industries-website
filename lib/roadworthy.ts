@@ -6,6 +6,7 @@
  */
 
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { rwcDurations, rwcLeadDays } from "@/lib/roadworthy-rules";
 
 export interface RwcVehicleType {
   label: string;
@@ -16,6 +17,9 @@ export interface RwcClosureRange {
   from: string; // yyyy-mm-dd inclusive
   to: string;
   reason: string;
+  /** "HH:MM". Both are set for a part-day closure; the rest of that day is open. */
+  start?: string;
+  end?: string;
 }
 
 export interface RwcBookingOptions {
@@ -30,6 +34,10 @@ export interface RwcBookingOptions {
   showPrices: boolean;
   /** Flat inspection duration in minutes. */
   durationMins: number;
+  /** A 2nd inspection re-checks what failed, so it is booked shorter. */
+  secondDurationMins: number;
+  /** A defect clearance looks at the defect, not the whole vehicle. */
+  defectDurationMins: number;
   /** Minimum days ahead a booking can be requested. */
   leadDays: number;
   /** ISO weekdays taking bookings (1 = Mon … 7 = Sun). */
@@ -81,6 +89,8 @@ const FALLBACK: RwcBookingOptions = {
   defectPrice: 250,
   showPrices: false,
   durationMins: 90,
+  secondDurationMins: 30,
+  defectDurationMins: 30,
   leadDays: 1,
   days: [1, 2, 3, 4, 5],
   hoursByDay: {
@@ -159,9 +169,17 @@ export async function getRwcBookingOptions(): Promise<RwcBookingOptions> {
       }
     }
 
+    // A closure's times are kept: with both it only blocks that window, and
+    // dropping them made the booking action treat a two-hour meeting as a
+    // whole day shut while the calendar went on offering the day.
     const closures: RwcClosureRange[] = (Array.isArray(cfg?.closures) ? cfg.closures : [])
       .filter((c: { from?: string; to?: string }) => YMD.test(c?.from ?? "") && YMD.test(c?.to ?? ""))
-      .map((c: { from: string; to: string; reason?: string }) => ({ from: c.from, to: c.to, reason: String(c.reason ?? "") }));
+      .map((c: { from: string; to: string; reason?: string; start?: string; end?: string }) => ({
+        from: c.from,
+        to: c.to,
+        reason: String(c.reason ?? ""),
+        ...(HHMM.test(c.start ?? "") && HHMM.test(c.end ?? "") ? { start: c.start, end: c.end } : {}),
+      }));
 
     return {
       truckTypes: cleanTypes(cfg?.truckTypes, FALLBACK.truckTypes),
@@ -169,8 +187,10 @@ export async function getRwcBookingOptions(): Promise<RwcBookingOptions> {
       axlePrices,
       defectPrice: Number(cfg?.defectPrice) >= 0 ? Math.round(Number(cfg.defectPrice)) : FALLBACK.defectPrice,
       showPrices,
-      durationMins: Number(cfg?.durationMins) >= 15 ? Math.round(Number(cfg.durationMins)) : FALLBACK.durationMins,
-      leadDays: Number.isFinite(Number(cfg?.leadDays)) ? Math.max(0, Number(cfg.leadDays)) : FALLBACK.leadDays,
+      ...rwcDurations(cfg),
+      // Whole days, read the way the calendar reads them, so the notice period
+      // the action enforces is the one the calendar was drawn with.
+      leadDays: rwcLeadDays(cfg?.leadDays),
       days,
       hoursByDay,
       closures,
