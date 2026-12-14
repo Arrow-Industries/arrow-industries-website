@@ -88,6 +88,16 @@ const nextConfig: NextConfig = {
       { source: "/track/:token", destination: `${dashboard}/track/:token` },
       { source: "/track/:token/:path*", destination: `${dashboard}/track/:token/:path*` },
       /*
+       * Booking a roadworthy re-inspection — same arrangement again.
+       *
+       * The email that tells a customer their vehicle did not pass carries a
+       * link to book the re-inspection themselves. The page and the endpoint
+       * it sends the chosen time to are both the dashboard's; the address the
+       * customer sees is this one.
+       */
+      { source: "/reinspect/:token", destination: `${dashboard}/reinspect/:token` },
+      { source: "/api/reinspect/:token", destination: `${dashboard}/api/reinspect/:token` },
+      /*
        * Applying for a credit account — same arrangement again.
        *
        * This one is linked from the site, from quotes and from emails, so it
