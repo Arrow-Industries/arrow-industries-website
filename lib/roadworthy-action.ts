@@ -59,6 +59,23 @@ function shell(title: string, inner: string): string {
   </div>`;
 }
 
+/** Dollars to the cent with the thousands marked: $1,200.00, never $1200.00. */
+const aud = (n: number) =>
+  `$${n.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * The day a customer picked, written the way a person reads it: "Friday 18
+ * December 2026", not the form's 2026-12-18. The date is a calendar day with no
+ * clock, so it is pinned to UTC both ways and can't slip to the day before.
+ */
+const longDate = (ymd: string) => {
+  const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return ymd;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toLocaleDateString("en-AU", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  });
+};
+
 const detailRow = (label: string, value: string) =>
   `<tr><td style="padding:6px 16px 6px 0;color:#666;vertical-align:top;white-space:nowrap">${label}</td><td style="padding:6px 0">${value}</td></tr>`;
 
@@ -304,7 +321,7 @@ export async function submitRoadworthyBooking(
       ["Vehicle", vehicleText],
       ["VIN", vin],
       ["Rego", dash(rego.toUpperCase())],
-      ["Preferred date", preferredDate],
+      ["Preferred date", longDate(preferredDate)],
       ["Preferred time", timeLabel],
       ["Photos & documents", photos.length ? `${photos.length} attached` : "—"],
       ["Notes", dash(message)],
@@ -340,8 +357,8 @@ export async function submitRoadworthyBooking(
               ${detailRow("Vehicle", `<strong>${escapeHtml(vehicleText)}</strong>${rego ? ` (${escapeHtml(rego.toUpperCase())})` : ""}`)}
               ${service === "defect" ? detailRow("Service", "<strong>Heavy Vehicle Defect Clearance Certificate</strong>") : ""}
               ${detailRow("Vehicle type", `${escapeHtml(vehicleType)} · ${axles} axle${axles === 1 ? "" : "s"}`)}
-              ${detailRow("Requested", `<strong>${escapeHtml(preferredDate)}</strong> · ${escapeHtml(timeLabel)}`)}
-              ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? detailRow("Indicative price", `<strong>$${(service === "defect" ? defectPrice : axlePrices[String(axles)]).toFixed(2)} + GST</strong>`) : ""}
+              ${detailRow("Requested", `<strong>${escapeHtml(longDate(preferredDate))}</strong> · ${escapeHtml(timeLabel)}`)}
+              ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? detailRow("Indicative price", `<strong>${aud(service === "defect" ? defectPrice : axlePrices[String(axles)])} + GST</strong>`) : ""}
             </table>
             ${showPrices && (service === "defect" ? defectPrice != null : axlePrices[String(axles)] != null) ? `<p style="color:#666;font-size:13px;margin-top:2px">The indicative price is based on the vehicle details provided — the final price may change once your booking and vehicle details are confirmed.</p>` : ""}
             <p>This isn't confirmed yet: our team will check the schedule and email you a confirmed time, usually within the same business day. Once confirmed, please plan to <strong>drop the vehicle off 15 minutes before your booking time</strong>.</p>
