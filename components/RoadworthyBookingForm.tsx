@@ -7,9 +7,10 @@
  */
 
 import { useActionState, useEffect, useRef, useState, isValidElement, cloneElement } from "react";
-import { CalendarCheck, CheckCircle2, ChevronDown, ImagePlus, X } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronDown, FileText, ImagePlus, Paperclip, X } from "lucide-react";
 import { AxleDiagram } from "@/components/AxleDiagram";
 import { Button } from "@/components/Button";
+import { DateCalendar } from "@/components/DateCalendar";
 import { submitRoadworthyBooking } from "@/lib/roadworthy-action";
 import { submitKeepingAnswers } from "@/lib/submit-form";
 import { getRwcDays, getRwcSlots, type RwcDay, type RwcSlotResult } from "@/lib/roadworthy-slots";
@@ -31,12 +32,6 @@ import {
   formatBytes,
   shrinkImage as shrinkPhoto,
 } from "@/lib/upload-limits";
-
-// How the date picker names a day and groups the list by month.
-const dayLabel = (date: string) =>
-  new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00Z`));
-const monthLabel = (date: string) =>
-  new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00Z`));
 
 /** The open days ahead when the live schedule can't be reached: no counts. */
 function fallbackDays(minDate: string, openDays: number[]): RwcDay[] {
@@ -198,14 +193,20 @@ export function RoadworthyBookingForm({
 
   async function addFiles(list: FileList | File[] | null) {
     if (!list || list.length === 0) return;
+    // Photos, and the paperwork that comes with a vehicle: a defect notice,
+    // an earlier inspection report, rego papers.
     const incoming = Array.from(list).filter(
-      (f) => f.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i.test(f.name),
+      (f) =>
+        f.type.startsWith("image/") ||
+        f.type === "application/pdf" ||
+        /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|pdf|docx?)$/i.test(f.name),
     );
     if (incoming.length === 0) {
-      setFileError("Please add photos only (JPG, PNG, HEIC…).");
+      setFileError("Please add photos, PDFs or Word documents.");
       return;
     }
-    setFileError(null);
+    const skipped = Array.from(list).filter((f) => !incoming.includes(f)).map((f) => f.name);
+    setFileError(skipped.length ? `${skipped.join(", ")} wasn't added — photos, PDFs and Word documents only.` : null);
     setShrinking(true);
     const accepted: File[] = [];
     const rejected: string[] = [];
@@ -224,7 +225,7 @@ export function RoadworthyBookingForm({
     setShrinking(false);
     if (rejected.length) {
       setFileError(
-        `${rejected.join(", ")} couldn't be added — photos are capped at about 3.5MB combined so they upload reliably. Try fewer photos.`,
+        `${rejected.join(", ")} couldn't be added — files are capped at about 3.5MB combined so they upload reliably. Try fewer or smaller files.`,
       );
     }
     if (accepted.length) {
@@ -600,14 +601,13 @@ export function RoadworthyBookingForm({
         </Field>
       )}
 
-      <div className="grid items-start gap-5 sm:grid-cols-2">
       <Field
         label="Number of axles"
         name="axles"
         required
         hint={`Allow ${INSPECTION_TIME} for the inspection.`}
       >
-        <div className="relative">
+        <div className="relative sm:max-w-[calc(50%-0.625rem)]">
           <select
             id="axles"
             name="axles"
@@ -627,7 +627,6 @@ export function RoadworthyBookingForm({
         </div>
       </Field>
       {vehicleKind && axles && <AxleDiagram kind={vehicleKind} type={vehicleType} axles={Number(axles)} />}
-      </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Vehicle make" name="vehicleMake" required>
@@ -654,32 +653,7 @@ export function RoadworthyBookingForm({
           required
           hint={dayList ? `Inspections run ${openDaysLabel}, by appointment.` : "Checking the schedule…"}
         >
-          <div className="relative">
-            <select
-              id="preferredDate"
-              name="preferredDate"
-              required
-              value={prefDate}
-              onChange={(e) => setPrefDate(e.target.value)}
-              disabled={!dayList}
-              className={inputBase + " appearance-none pr-10 disabled:opacity-60"}
-            >
-              <option value="">{dayList ? "Select a date…" : "Loading dates…"}</option>
-              {[...new Set((dayList ?? []).map((d) => monthLabel(d.date)))].map((month) => (
-                <optgroup key={month} label={month}>
-                  {(dayList ?? [])
-                    .filter((d) => monthLabel(d.date) === month)
-                    .map((d) => (
-                      <option key={d.date} value={d.date} disabled={d.free === 0}>
-                        {dayLabel(d.date)}
-                        {d.free === 0 ? " — fully booked" : ""}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" aria-hidden />
-          </div>
+          <DateCalendar id="preferredDate" name="preferredDate" required value={prefDate} onChange={setPrefDate} days={dayList} />
         </Field>
         <Field
           label="Preferred time"
@@ -713,9 +687,9 @@ export function RoadworthyBookingForm({
       </Field>
 
       <Field
-        label="Photos of the vehicle"
+        label="Photos and documents"
         name="photos"
-        hint="Optional — a few photos of the vehicle (and anything you're unsure about) help us prepare. Big photos are shrunk automatically."
+        hint="Optional — photos of the vehicle or a defect, a defect notice, an earlier inspection report or rego papers all help us prepare. Big photos are shrunk automatically."
       >
         <div className="flex flex-col gap-3">
           <button
@@ -737,15 +711,15 @@ export function RoadworthyBookingForm({
                 : "border-line bg-ink-2 text-bone hover:border-bone"
             }`}
           >
-            <ImagePlus className="h-5 w-5 text-accent" aria-hidden />
+            <Paperclip className="h-5 w-5 text-accent" aria-hidden />
             <span className="font-medium">
               {shrinking
-                ? "Preparing photos…"
+                ? "Preparing files…"
                 : files.length > 0
-                  ? `${files.length} photo${files.length === 1 ? "" : "s"} added — add more`
-                  : "Add photos"}
+                  ? `${files.length} file${files.length === 1 ? "" : "s"} added — add more`
+                  : "Add photos or documents"}
             </span>
-            <span className="text-xs text-mute">Click to choose, or drag &amp; drop — multiple photos welcome.</span>
+            <span className="text-xs text-mute">Click to choose, or drag &amp; drop — photos, PDFs and Word documents.</span>
           </button>
           <input
             ref={fileInputRef}
@@ -753,7 +727,7 @@ export function RoadworthyBookingForm({
             name="photos"
             type="file"
             multiple
-            accept="image/*"
+            accept="image/*,application/pdf,.pdf,.doc,.docx"
             className="sr-only"
             onChange={(e) => addFiles(e.target.files)}
           />
@@ -766,7 +740,11 @@ export function RoadworthyBookingForm({
                   className="flex items-center justify-between gap-3 rounded-sm border border-line-soft bg-ink-2 px-3 py-2 text-sm text-bone"
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <ImagePlus className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                    {f.type.startsWith("image/") ? (
+                      <ImagePlus className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                    ) : (
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                    )}
                     <span className="truncate">{f.name}</span>
                     <span className="shrink-0 text-xs text-mute">{formatBytes(f.size)}</span>
                   </span>

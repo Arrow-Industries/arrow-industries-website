@@ -155,15 +155,16 @@ export async function submitRoadworthyBooking(
       field: "preferredDate",
     };
 
-  // Optional photos — images only. Sizes are enforced by lib/upload-limits.ts
-  // (Vercel rejects request bodies past 4.5MB), and the browser shrinks them
-  // before they get here.
+  // Optional photos and paperwork (a defect notice, an earlier report, rego
+  // papers): images, PDFs and Word documents. Sizes are enforced by
+  // lib/upload-limits.ts (Vercel rejects request bodies past 4.5MB), and the
+  // browser shrinks photos before they get here.
   const photoResult = await readAttachments(formData.getAll("photos"), {
-    allowedMime: /^image\//,
-    allowedExt: /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i,
-    typeError: (name) => `${name} isn't an image — please upload photos only.`,
-    tooLargeError: "Photos are too large combined — please upload fewer or smaller images.",
-    uploadError: "We couldn't read one of your photos — please try again.",
+    allowedMime: /^(image\/|application\/pdf$|application\/msword$|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document$)/i,
+    allowedExt: /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|pdf|docx?)$/i,
+    typeError: (name) => `${name} can't be attached — please add photos, PDFs or Word documents.`,
+    tooLargeError: "Those files are too large combined — please add fewer or smaller files.",
+    uploadError: "We couldn't read one of your files — please try again.",
     logTag: "roadworthy",
   });
   if (!photoResult.ok) return { ok: false, error: photoResult.error, field: "photos" };
@@ -171,7 +172,7 @@ export async function submitRoadworthyBooking(
   // Vercel rejects bodies over ~4.5MB before we ever run; anything that got
   // this far but is still suspiciously large gets a friendly error instead.
   if (photos.reduce((n, p) => n + p.content.length, 0) > 4_000_000)
-    return { ok: false, error: "Those photos are too large combined — please try fewer or smaller photos.", field: "photos" };
+    return { ok: false, error: "Those files are too large combined — please try fewer or smaller files.", field: "photos" };
 
   // Same-day requests can't ask for a time already passed (Melbourne time).
   if (/^\d{2}:\d{2}$/.test(preferredTime)) {
@@ -305,7 +306,7 @@ export async function submitRoadworthyBooking(
       ["Rego", dash(rego.toUpperCase())],
       ["Preferred date", preferredDate],
       ["Preferred time", timeLabel],
-      ["Photos", photos.length ? `${photos.length} attached` : "—"],
+      ["Photos & documents", photos.length ? `${photos.length} attached` : "—"],
       ["Notes", dash(message)],
     ]
       .map(([k, v]) => detailRow(k, escapeHtml(v)))

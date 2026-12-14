@@ -235,11 +235,40 @@ footer { background: var(--night); color: #8d8a84; font-size: 14px; padding: 48p
 .seg span.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* ---------- Roadworthy booking: the axle drawing ---------- */
-.axle-fig { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 10px 14px 12px; }
-.axle-fig svg { display: block; width: 100%; height: auto; max-height: 132px; }
-.axle-fig .axle-n { font: 500 10px var(--mono); fill: var(--color-accent-text); }
-.axle-fig figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--stone); }
+.axle-fig { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.axle-fig svg { display: block; width: 100%; height: auto; }
+.axle-fig .axle-dot { fill: var(--red); }
+.axle-fig .axle-n { font: 700 28px/1 var(--body); fill: #fff; }
+.axle-fig figcaption { padding: 10px 14px 11px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; color: var(--stone); }
 .axle-fig figcaption b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Roadworthy booking: the date calendar ---------- */
+.rw-cal { position: relative; }
+.field.rw-cal-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; }
+.field.rw-cal-trigger:disabled { opacity: .6; cursor: default; }
+.rw-cal-trigger[data-empty="true"] span { color: rgb(111 108 102 / .8); }
+.rw-cal-trigger svg { width: 17px; height: 17px; flex: none; color: var(--stone); }
+.rw-cal-value { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rw-cal-pop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: max(100%, 304px); max-width: calc(100vw - 2.5rem); padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 18px 44px -18px rgb(19 20 22 / .32), 0 2px 6px rgb(19 20 22 / .06); }
+.rw-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.rw-cal-head p { font: 600 15px/1 var(--body); color: var(--ink); }
+.rw-cal-head button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); cursor: pointer; transition: background .14s ease, border-color .14s ease; }
+.rw-cal-head button:hover:not(:disabled) { background: var(--paper); border-color: rgb(19 20 22 / .4); }
+.rw-cal-head button:disabled { opacity: .3; cursor: default; }
+.rw-cal-head svg { width: 16px; height: 16px; }
+.rw-cal-week, .rw-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.rw-cal-week { margin-bottom: 4px; }
+.rw-cal-week span { text-align: center; font: 500 10px/22px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--stone); }
+.rw-cal-grid > * { display: grid; place-items: center; height: 38px; border-radius: 6px; font: 500 14px/1 var(--body); font-variant-numeric: tabular-nums; }
+.rw-cal-grid button { background: var(--paper); border: 1px solid var(--line); color: var(--ink); cursor: pointer; transition: background .14s ease, border-color .14s ease, color .14s ease; }
+.rw-cal-grid button:hover { border-color: var(--ink); background: #fff; }
+.rw-cal-grid button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.rw-cal-grid button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.rw-cal-off { color: rgb(111 108 102 / .45); }
+.rw-cal-off[data-full] { text-decoration: line-through; color: rgb(111 108 102 / .7); border: 1px dashed var(--line); }
+.rw-cal-key { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--stone); }
+.rw-cal-key span { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); background: var(--paper); }
+.rw-cal-key span[data-k="full"] { margin-left: 10px; background: none; border-style: dashed; }
 
 /* ---------- Builds gallery ---------- */
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
