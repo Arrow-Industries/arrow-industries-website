@@ -7,9 +7,10 @@
  */
 
 import { useActionState, useEffect, useRef, useState, isValidElement, cloneElement } from "react";
-import { CalendarCheck, CheckCircle2, ChevronDown, Clock, FileText, ImagePlus, Paperclip, X } from "lucide-react";
+import { CalendarCheck, ChevronDown, Clock, FileText, ImagePlus, Paperclip, X } from "lucide-react";
 import { AxleDiagram } from "@/components/AxleDiagram";
 import { Button } from "@/components/Button";
+import { SubmitButton, SuccessTick } from "@/components/FormParts";
 import { DateCalendar } from "@/components/DateCalendar";
 import { submitRoadworthyBooking } from "@/lib/roadworthy-action";
 import { submitKeepingAnswers } from "@/lib/submit-form";
@@ -395,7 +396,7 @@ export function RoadworthyBookingForm({
   if (state?.ok) {
     return (
       <div className="card p-8 text-center sm:p-10">
-        <CheckCircle2 className="mx-auto h-9 w-9 text-accent" strokeWidth={1.5} />
+        <SuccessTick className="mx-auto" />
         <h3 className="mt-5 font-display text-2xl font-semibold text-bone">
           Booking request received.
         </h3>
@@ -539,7 +540,7 @@ export function RoadworthyBookingForm({
               className={inputBase}
             />
             {addrOpen && addrSuggestions.length > 0 && (
-              <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-sm border border-line bg-ink-2 shadow-xl">
+              <ul className="absolute z-20 mt-1 w-full menu-pop overflow-hidden rounded-sm border border-line bg-ink-2 shadow-[var(--shadow-float)]">
                 {addrSuggestions.map((sug) => (
                   <li key={sug}>
                     <button
@@ -852,10 +853,10 @@ export function RoadworthyBookingForm({
       </p>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" size="lg" disabled={isPending}>
+        <SubmitButton pending={isPending}>
           <CalendarCheck className="h-4 w-4" aria-hidden />
-          {isPending ? "Sending…" : "Request booking"}
-        </Button>
+          Request booking
+        </SubmitButton>
         <p className="text-xs leading-relaxed text-mute">
           We&rsquo;ll confirm your time by email or phone — nothing is locked
           in until you hear from us.

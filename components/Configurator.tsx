@@ -8,6 +8,7 @@ import { OTHER, TRUCK_MAKES, modelsFor, variantsFor } from "@/data/truck-models"
 import type { BuildConfig, BuildGroup, BuildOption } from "@/lib/build-options";
 import { buildVisual, productOf, type Pick } from "@/lib/build-visual";
 import { money, withGst, lengthMetres, pctOfBuild, readGuide, type PriceGuide } from "@/lib/price-guide";
+import { SuccessTick } from "@/components/FormParts";
 import { cn } from "@/lib/utils";
 
 /** Handed to the quote form, which reads it once on arrival. */
@@ -704,6 +705,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
     <div className="cfg-actions">
       {sendState === "sent" ? (
         <p className="cfg-sent" role="status">
+          <SuccessTick className="cfg-sent-tick" />
           <b>Changes sent.</b> We&rsquo;ll come back to you with a revised quote.
         </p>
       ) : (
@@ -1121,7 +1123,9 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
               <div className="cfg-actions">
                 <button
                   type="button"
-                  className="btn btn-red"
+                  className="btn btn-red send-btn"
+                  data-pending={sendState === "sending" || undefined}
+                  aria-busy={sendState === "sending" || undefined}
                   disabled={!quoteChanges || sendState === "sending"}
                   onClick={sendChanges}
                 >

@@ -64,6 +64,67 @@ export function Motion() {
     };
   }, [pathname]);
 
+  // The main call to action leans a few pixels toward the mouse. Mouse only:
+  // a finger has nothing to lean toward, and the nudge would fight a tap.
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const REACH = 4;
+    let held: HTMLElement | null = null;
+
+    const release = () => {
+      if (held) held.style.translate = "";
+      held = null;
+    };
+    function onMove(e: PointerEvent) {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as Element | null)?.closest?.<HTMLElement>("a.btn-red, a.bar-cta") ?? null;
+      if (el !== held) release();
+      if (!el) return;
+      held = el;
+      const r = el.getBoundingClientRect();
+      const x = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * REACH;
+      const y = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * REACH;
+      el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    }
+
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", release);
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", release);
+      release();
+    };
+  }, []);
+
+  // A sideways row fades at whichever edge still has more to show.
+  useEffect(() => {
+    const rows = [...document.querySelectorAll<HTMLElement>(".scroller")];
+    if (!rows.length) return;
+
+    const update = (el: HTMLElement) => {
+      const max = el.scrollWidth - el.clientWidth;
+      const before = el.scrollLeft > 2;
+      const after = el.scrollLeft < max - 2;
+      el.dataset.more = max <= 2 ? "none" : before && after ? "both" : before ? "start" : after ? "end" : "none";
+    };
+    const onScroll = (e: Event) => update(e.currentTarget as HTMLElement);
+    const sizes = "ResizeObserver" in window ? new ResizeObserver((entries) => entries.forEach((en) => update(en.target as HTMLElement))) : null;
+
+    for (const el of rows) {
+      update(el);
+      el.addEventListener("scroll", onScroll, { passive: true });
+      sizes?.observe(el);
+    }
+    return () => {
+      sizes?.disconnect();
+      for (const el of rows) {
+        el.removeEventListener("scroll", onScroll);
+        delete el.dataset.more;
+      }
+    };
+  }, [pathname]);
+
   // Fold-out rows open and close with their height, not in a jump.
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");

@@ -199,7 +199,7 @@ export function WorkshopStrip({
       tabIndex={0}
       aria-label="Inside the workshop"
       className={cn(
-        "flex snap-x snap-mandatory scroll-px-4 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:grid md:overflow-visible md:px-[clamp(1rem,3vw,2.5rem)] [&::-webkit-scrollbar]:hidden",
+        "scroller flex snap-x snap-mandatory scroll-px-4 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:grid md:overflow-visible md:px-[clamp(1rem,3vw,2.5rem)] [&::-webkit-scrollbar]:hidden",
         items.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3",
       )}
     >

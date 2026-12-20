@@ -46,8 +46,10 @@
 
   --ease-mac: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --shadow-raised: 0 8px 24px -12px rgb(19 20 22 / 0.18);
-  --shadow-float: 0 24px 48px -16px rgb(19 20 22 / 0.22);
+  /* Three soft layers each: a tight contact shadow, a mid one and a wide one.
+     A single heavy blur reads as a smudge under the card. */
+  --shadow-raised: 0 1px 2px rgb(19 20 22 / 0.05), 0 4px 10px -4px rgb(19 20 22 / 0.09), 0 14px 28px -14px rgb(19 20 22 / 0.14);
+  --shadow-float: 0 2px 4px rgb(19 20 22 / 0.05), 0 10px 20px -8px rgb(19 20 22 / 0.11), 0 32px 56px -20px rgb(19 20 22 / 0.2);
 
   --animate-pop: pop 180ms var(--ease-mac) both;
   --animate-fade: fade 160ms ease-out both;
@@ -56,7 +58,7 @@
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: scale(0.95);
   }
   to {
     opacity: 1;
@@ -123,6 +125,13 @@
   }
   p {
     text-wrap: pretty;
+  }
+  /* Figures that sit in columns or change in place keep one width per digit. */
+  table,
+  dl,
+  time,
+  a[href^="tel:"] {
+    font-variant-numeric: tabular-nums;
   }
   button:not(:disabled),
   [role="button"],

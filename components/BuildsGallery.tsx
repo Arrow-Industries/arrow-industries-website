@@ -61,7 +61,7 @@ export function BuildsGallery({ builds }: { builds: BuildItem[] }) {
       <div
         role="group"
         aria-label="Filter builds"
-        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="scroller -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {filters.map((f) => (
           <button
@@ -89,7 +89,7 @@ export function BuildsGallery({ builds }: { builds: BuildItem[] }) {
         {visible.map((build, i) => (
           <li
             key={build.id}
-            className={cn(i === 0 && visible.length > 4 && "col-span-2 row-span-2")}
+            className={cn("reveal", i === 0 && visible.length > 4 && "col-span-2 row-span-2")}
           >
             <BuildTile build={build} eager={i < 4} onOpen={() => setOpenId(build.id)} />
           </li>
@@ -100,9 +100,8 @@ export function BuildsGallery({ builds }: { builds: BuildItem[] }) {
       {openIndex >= 0 &&
         createPortal(
           <BuildDialog
-            build={visible[openIndex]}
-            position={openIndex + 1}
-            total={visible.length}
+            builds={visible}
+            index={openIndex}
             onClose={() => setOpenId(null)}
             onMove={(step) => {
               const next = (openIndex + step + visible.length) % visible.length;
@@ -175,23 +174,53 @@ function BuildTile({
   );
 }
 
+/**
+ * Which builds sit on the stage, and how far each is from the middle.
+ *
+ * The open build is 0, the ones either side are -1 and 1, and one more each
+ * way waits out of sight so it can slide in. The list wraps, so a short list
+ * shows fewer: the same build is never on the stage twice.
+ */
+function stageOffsets(total: number): number[] {
+  if (total <= 1) return [0];
+  if (total === 2) return [0, 1];
+  if (total === 3) return [-1, 0, 1];
+  if (total === 4) return [-1, 0, 1, 2];
+  return [-2, -1, 0, 1, 2];
+}
+
 function BuildDialog({
-  build,
-  position,
-  total,
+  builds,
+  index,
   onClose,
   onMove,
 }: {
-  build: BuildItem;
-  position: number;
-  total: number;
+  builds: BuildItem[];
+  index: number;
   onClose: () => void;
   onMove: (step: number) => void;
 }) {
+  const build = builds[index];
+  const total = builds.length;
+  const position = index + 1;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const touchX = useRef<number | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Dragging the photo sideways moves to the next one, by finger or mouse.
+  const drag = useRef<{ id: number; x: number; moved: boolean } | null>(null);
+  const [dragX, setDragX] = useState(0);
+  // Where each build was last time, so one that wraps from one end of the
+  // stage to the other jumps there instead of sliding across the open photo.
+  const lastOffset = useRef(new Map<string, number>());
+
+  const slides = stageOffsets(total).map((offset) => ({
+    offset,
+    item: builds[(((index + offset) % total) + total) % total],
+  }));
+  useEffect(() => {
+    lastOffset.current = new Map(slides.map((s) => [s.item.id, s.offset]));
+  });
 
   async function share() {
     const url = window.location.href;
@@ -247,7 +276,7 @@ function BuildDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-2 backdrop-blur-sm animate-fade sm:p-6"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-2 animate-fade sm:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -261,41 +290,92 @@ function BuildDialog({
         className="popover relative grid max-h-[calc(100dvh-1rem)] w-full max-w-5xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl bg-ink-2 animate-pop sm:max-h-[calc(100dvh-3rem)] lg:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)] lg:grid-rows-1"
       >
         <div
-          className="relative aspect-[4/3] bg-black lg:aspect-auto lg:h-[min(38rem,calc(100dvh-3rem))]"
-          onTouchStart={(e) => {
-            touchX.current = e.touches[0].clientX;
+          className="viewer-stage relative aspect-[4/3] overflow-hidden bg-black lg:aspect-auto lg:h-[min(38rem,calc(100dvh-3rem))]"
+          data-dragging={dragX !== 0 || undefined}
+          onPointerDown={(e) => {
+            if (total < 2 || e.button !== 0) return;
+            const target = e.target as Element;
+            // The arrows are buttons of their own, and a mouse on a video is using its controls.
+            if (target.closest("[data-viewer-arrow]")) return;
+            if (e.pointerType === "mouse" && target.closest("video")) return;
+            drag.current = { id: e.pointerId, x: e.clientX, moved: false };
           }}
-          onTouchEnd={(e) => {
-            if (touchX.current === null || total < 2) return;
-            const moved = e.changedTouches[0].clientX - touchX.current;
-            if (Math.abs(moved) > 48) onMove(moved < 0 ? 1 : -1);
-            touchX.current = null;
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || d.id !== e.pointerId) return;
+            const dx = e.clientX - d.x;
+            if (!d.moved && Math.abs(dx) < 6) return;
+            if (!d.moved) {
+              d.moved = true;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+            setDragX(dx);
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d || d.id !== e.pointerId || !d.moved) return;
+            const dx = e.clientX - d.x;
+            setDragX(0);
+            if (Math.abs(dx) > 48) onMove(dx < 0 ? 1 : -1);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDragX(0);
+          }}
+          // A drag that ends over a neighbouring photo is not a click on it.
+          onClickCapture={(e) => {
+            if (dragX !== 0) e.stopPropagation();
           }}
         >
-          {build.video ? (
-            <video
-              key={build.id}
-              src={build.video}
-              poster={build.image}
-              controls
-              autoPlay
-              muted
-              playsInline
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={build.id}
-              src={build.image}
-              alt={build.title}
-              className="h-full w-full object-contain"
-            />
-          )}
+          {slides.map(({ offset, item }) => {
+            const open = offset === 0;
+            const far = Math.abs(offset) > 1;
+            const before = lastOffset.current.get(item.id);
+            const jumped = before !== undefined && Math.abs(before - offset) > 1;
+            return (
+              <div
+                key={item.id}
+                className="viewer-slide"
+                data-open={open || undefined}
+                data-jump={jumped || undefined}
+                aria-hidden={!open || undefined}
+                style={{
+                  transform: `translateX(calc(${offset * 86}% + ${dragX}px)) scale(${open ? 1 : 0.8})`,
+                  filter: open ? "none" : "blur(5px) brightness(0.55)",
+                  opacity: far ? 0 : 1,
+                  zIndex: 3 - Math.abs(offset),
+                  pointerEvents: far ? "none" : undefined,
+                }}
+                onClick={open || far ? undefined : () => onMove(offset)}
+              >
+                {open && item.video ? (
+                  <video
+                    src={item.video}
+                    poster={item.image}
+                    controls
+                    autoPlay
+                    muted
+                    playsInline
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.image}
+                    alt={open ? item.title : ""}
+                    draggable={false}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+            );
+          })}
           {total > 1 && (
             <>
               <button
                 type="button"
+                data-viewer-arrow
                 onClick={() => onMove(-1)}
                 aria-label="Previous build"
                 className={cn(arrow, "left-2.5")}
@@ -304,6 +384,7 @@ function BuildDialog({
               </button>
               <button
                 type="button"
+                data-viewer-arrow
                 onClick={() => onMove(1)}
                 aria-label="Next build"
                 className={cn(arrow, "right-2.5")}

@@ -10,13 +10,13 @@ import {
 } from "react";
 import {
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
   Paperclip,
   X,
 } from "lucide-react";
 import { submitCareersForm } from "@/lib/careers";
 import { Button } from "@/components/Button";
+import { SubmitButton, SuccessTick } from "@/components/FormParts";
 import { cn } from "@/lib/utils";
 import { site } from "@/data/site";
 import { formatBytes, prepareFiles } from "@/lib/upload-limits";
@@ -201,10 +201,7 @@ export function CareersForm() {
   if (state?.ok) {
     return (
       <div className="card p-8 text-center sm:p-10">
-        <CheckCircle2
-          className="mx-auto h-9 w-9 text-accent"
-          strokeWidth={1.5}
-        />
+        <SuccessTick className="mx-auto" />
         <h2 className="mt-5 font-display text-2xl font-semibold text-bone">
           Thanks — your application has been sent.
         </h2>
@@ -323,7 +320,7 @@ export function CareersForm() {
                 className={inputBase}
               />
               {addrOpen && addrSuggestions.length > 0 && (
-                <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-sm border border-line bg-ink-2 shadow-xl">
+                <ul className="absolute z-20 mt-1 w-full menu-pop overflow-hidden rounded-sm border border-line bg-ink-2 shadow-[var(--shadow-float)]">
                   {addrSuggestions.map((sug) => (
                     <li key={sug}>
                       <button
@@ -598,10 +595,10 @@ export function CareersForm() {
       )}
 
       <div className="flex flex-col gap-4 pt-2">
-        <Button type="submit" size="lg" disabled={isPending}>
-          {isPending ? "Sending…" : "Submit application"}
-          {!isPending && <ArrowRight className="h-4 w-4" aria-hidden />}
-        </Button>
+        <SubmitButton pending={isPending}>
+          Submit application
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </SubmitButton>
         <p className="text-xs leading-relaxed text-mute">
           By submitting, you agree to be contacted regarding current or future
           opportunities. Applications may be kept on file for future positions.

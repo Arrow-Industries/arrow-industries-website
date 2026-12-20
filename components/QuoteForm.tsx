@@ -10,13 +10,13 @@ import {
 } from "react";
 import {
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
   Paperclip,
   X,
 } from "lucide-react";
 import { submitQuoteForm } from "@/lib/email";
 import { Button } from "@/components/Button";
+import { SubmitButton, SuccessTick } from "@/components/FormParts";
 import { cn } from "@/lib/utils";
 import { site } from "@/data/site";
 import { formatBytes, prepareFiles, LIMIT_HINT } from "@/lib/upload-limits";
@@ -134,10 +134,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
   if (state?.ok) {
     return (
       <div className="card p-8 text-center sm:p-10">
-        <CheckCircle2
-          className="mx-auto h-9 w-9 text-accent"
-          strokeWidth={1.5}
-        />
+        <SuccessTick className="mx-auto" />
         <h2 className="mt-5 font-display text-2xl font-semibold text-bone">
           Thanks — your enquiry has been sent.
         </h2>
@@ -505,10 +502,10 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
       )}
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
-        <Button type="submit" size="lg" disabled={isPending}>
-          {isPending ? "Sending…" : "Submit enquiry"}
-          {!isPending && <ArrowRight className="h-4 w-4" aria-hidden />}
-        </Button>
+        <SubmitButton pending={isPending}>
+          Submit enquiry
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </SubmitButton>
         <p className="text-xs text-mute">
           By submitting, you agree to be contacted about your enquiry. We
           don&rsquo;t share your details.

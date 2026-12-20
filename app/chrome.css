@@ -75,7 +75,7 @@ a.fly-head:hover { color: var(--ink); }
 a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .fly-item { opacity: 0; transform: translateY(-10px); transition: opacity .16s, transform .16s; }
 .fly[data-active="true"] .fly-item { opacity: 1; transform: none; transition: opacity .5s var(--ease-out), transform .6s var(--ease-out); transition-delay: calc(var(--i, 0) * 38ms + 60ms); }
-.fly-scrim { position: fixed; inset: 0; z-index: 45; background: rgb(19 20 22 / .26); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+.fly-scrim { position: fixed; inset: 0; z-index: 45; background: rgb(19 20 22 / .32); opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
 .fly-scrim[data-open="true"] { opacity: 1; visibility: visible; transition: opacity .35s, visibility 0s; }
 
 .fly-build { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 44px; align-items: start; }
@@ -171,7 +171,9 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .rows .semi { margin-top: 12px; }
 
 /* ---------- Buttons answer the hand ---------- */
-.btn { transition: background-color .25s, color .25s, box-shadow .25s, transform .35s var(--ease-out); }
+/* `translate` is the lean toward the mouse (components/Motion.tsx). It is its
+   own property, so it adds to the hover lift and the press, never replaces them. */
+.btn { transition: background-color .25s, color .25s, box-shadow .25s, transform .35s var(--ease-out), translate .3s var(--ease-out); }
 .btn .arrow { display: inline-block; transition: transform .35s var(--ease-out); }
 .btn:hover .arrow { transform: translateX(4px); }
 .btn:active { transform: scale(.97); transition-duration: .12s; }
@@ -185,15 +187,21 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .acc details.closing summary i::before, .acc details.closing summary i::after { background: var(--ink); }
 
 /* ---------- Search panel ---------- */
-.palette-scrim { background: rgb(19 20 22 / .3); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade .25s ease-out both; }
-.palette { border-radius: 14px; background: rgb(251 250 247 / .92); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: 0 0 0 1px rgb(19 20 22 / .1), 0 40px 80px -24px rgb(19 20 22 / .45); animation: palette-in .38s var(--ease-spring) both; }
+/* The page behind is dimmed, not frosted: the glass is kept for the bars. */
+.palette-scrim { background: rgb(19 20 22 / .38); animation: fade .25s ease-out both; }
+.palette { transform-origin: top center; border-radius: 14px; background: rgb(251 250 247 / .92); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: 0 0 0 1px rgb(19 20 22 / .1), 0 40px 80px -24px rgb(19 20 22 / .45); animation: palette-in .38s var(--ease-spring) both; }
 .palette-group { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--stone); }
 .palette-option { border-radius: 8px; transition: background-color .12s, color .12s; }
 .palette .kbd { border-radius: 5px; }
 }
 
 @keyframes palette-in {
-  from { opacity: 0; transform: translateY(-10px) scale(.98); }
+  from { opacity: 0; transform: translateY(-10px) scale(.95); }
+  to { opacity: 1; transform: none; }
+}
+/* A small menu grows out of the field or button that opened it. */
+@keyframes menu-in {
+  from { opacity: 0; transform: scale(.95); }
   to { opacity: 1; transform: none; }
 }
 @keyframes rise {
@@ -222,4 +230,44 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 }
 @media print {
   [data-reveal] { opacity: 1 !important; animation: none !important; }
+}
+
+/* ---------- Small menus ---------- */
+.menu-pop, .rw-cal-pop { transform-origin: top left; animation: menu-in .2s var(--ease-out) both; }
+
+/* ---------- Sideways rows ---------- */
+/* The edge that still has more to show fades out; the edge you are at stays crisp.
+   components/Motion.tsx sets data-more as the row is scrolled. */
+.scroller[data-more="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.scroller[data-more="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.scroller[data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+
+
+/* ---------- The photo viewer on the builds page ---------- */
+/* The open photo is sharp and full size. Its neighbours wait either side,
+   smaller and out of focus, and trade places with it as you move along. */
+.viewer-stage { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.viewer-stage[data-dragging] { cursor: grabbing; }
+.viewer-slide { position: absolute; inset: 0 9%; transition: transform .5s var(--ease-spring), filter .4s ease, opacity .3s ease; will-change: transform; }
+.viewer-slide:not([data-open]) { cursor: pointer; }
+.viewer-slide[data-jump], .viewer-stage[data-dragging] .viewer-slide { transition: none; }
+@media (max-width: 639px) { .viewer-slide { inset: 0 5%; } }
+
+/* ---------- Sending a form ---------- */
+/* The send button fills from the left while the form is on its way. It slows
+   as it goes and stops short of full: only the answer coming back finishes it. */
+.send-btn { position: relative; overflow: hidden; isolation: isolate; }
+.send-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(0 0 0 / .24); transform: scaleX(0); transform-origin: left center; }
+@keyframes send-fill {
+  0% { transform: scaleX(0); }
+  30% { transform: scaleX(.55); }
+  100% { transform: scaleX(.94); }
+}
+/* The tick on a "sent" screen draws itself: the ring, then the tick. */
+.tick-draw circle { transform: rotate(-90deg); transform-origin: center; }
+@keyframes tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .send-btn[data-pending]::before { animation: send-fill 9s cubic-bezier(.2, .6, .3, 1) forwards; }
+  .tick-draw circle, .tick-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tick-draw .55s var(--ease-out) .1s forwards; }
+  .tick-draw path { animation-duration: .35s; animation-delay: .55s; }
 }

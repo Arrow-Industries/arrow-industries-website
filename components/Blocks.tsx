@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RollNumber } from "@/components/RollNumber";
 import { cn } from "@/lib/utils";
 
 /**
@@ -69,12 +70,15 @@ export function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
   );
 }
 
+/** A bare count such as "25+": the only kind of figure that rolls up when seen. */
+const COUNT = /^\d+\+?$/;
+
 export function Facts({ items }: { items: [string, string][] }) {
   return (
     <div className="facts">
       {items.map(([big, small]) => (
         <div key={big + small}>
-          <span className="big">{big}</span>
+          <span className="big">{COUNT.test(big) ? <RollNumber value={big} /> : big}</span>
           <span>{small}</span>
         </div>
       ))}

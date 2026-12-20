@@ -190,6 +190,7 @@
 .cfg-quote-send { display: grid; gap: 8px; margin-top: 18px; }
 .cfg-error { font-size: 13.5px; color: var(--red); }
 .cfg-sent { font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.cfg-sent-tick { display: inline-block; width: 22px; height: 22px; margin-right: 8px; vertical-align: -5px; color: var(--red); }
 .cfg-chip:disabled, .cfg-product:disabled { opacity: .45; cursor: not-allowed; }
 .cfg-chip:disabled:hover { border-color: #cbc7be; }
 .cfg-chip[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }

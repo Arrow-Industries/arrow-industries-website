@@ -9,7 +9,8 @@
   --ink: #131416;
   --text: #3b3a37;
   --stone: #6f6c66;
-  --line: #dedbd4;
+  /* Translucent, so a hairline reads the same on paper, on a white card and over a photograph. */
+  --line: rgb(19 20 22 / .115);
   --red: #d6141c;
   --night: #0f1012;
   --display: var(--font-display);
@@ -52,7 +53,7 @@
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
 .facts div { padding: 26px 24px 28px 0; }
 .facts div + div { padding-left: 24px; border-left: 1px solid var(--line); }
-.facts .big { font-size: clamp(2.2rem, 3.4vw, 3.3rem); display: block; }
+.facts .big { font-size: clamp(2.2rem, 3.4vw, 3.3rem); display: block; font-variant-numeric: tabular-nums; }
 .facts span:last-child { font-size: 14px; color: var(--stone); }
 
 /* ---------- Section heads ---------- */
@@ -64,7 +65,7 @@
 /* ---------- Range cards ---------- */
 .range { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .rcard { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; transition: transform .35s var(--ease), box-shadow .35s; }
-.rcard:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(19,20,22,.08); }
+.rcard:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgb(19 20 22 / .04), 0 10px 20px -8px rgb(19 20 22 / .08), 0 28px 46px -18px rgb(19 20 22 / .12); }
 .rcard .ph { aspect-ratio: 4 / 3; overflow: hidden; }
 .rcard .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
 .rcard:hover .ph img { transform: scale(1.04); }
