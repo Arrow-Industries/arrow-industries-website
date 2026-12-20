@@ -150,7 +150,7 @@ export async function submitFinanceForm(
   if (!isEmail(email)) {
     return {
       ok: false,
-      error: "Please provide a valid email address.",
+      error: "That email address doesn't look right. It needs an @ and a domain, like name@example.com.au.",
       field: "email",
     };
   }
@@ -160,7 +160,7 @@ export async function submitFinanceForm(
   if (!isPhone(phone)) {
     return {
       ok: false,
-      error: "Please provide a valid phone number.",
+      error: "That phone number doesn't look right. Enter 7 to 15 digits, like 0412 345 678.",
       field: "phone",
     };
   }
@@ -211,28 +211,28 @@ export async function submitFinanceForm(
   if (contactPreference && !contactPreferenceOptions.includes(contactPreference as never)) {
     return {
       ok: false,
-      error: "Please select a valid contact preference.",
+      error: "Please choose a contact preference from the list.",
       field: "contactPreference",
     };
   }
   if (businessStructure && !businessStructureOptions.includes(businessStructure as never)) {
     return {
       ok: false,
-      error: "Please select a valid business structure.",
+      error: "Please choose a business structure from the list.",
       field: "businessStructure",
     };
   }
   if (yearsTrading && !yearsTradingOptions.includes(yearsTrading as never)) {
     return {
       ok: false,
-      error: "Please select a valid years-trading option.",
+      error: "Please choose how long you have been trading from the list.",
       field: "yearsTrading",
     };
   }
   if (tradeIn && !tradeInOptions.includes(tradeIn as never)) {
     return {
       ok: false,
-      error: "Please select a valid trade-in option.",
+      error: "Please choose a trade-in option from the list.",
       field: "tradeIn",
     };
   }
@@ -243,7 +243,7 @@ export async function submitFinanceForm(
     return {
       ok: false,
       error:
-        "You've sent a few enquiries already. Please try again shortly, or call us direct.",
+        "You've sent a few enquiries already. Please try again in 10 minutes, or call us on 0499 717 171.",
     };
   }
 

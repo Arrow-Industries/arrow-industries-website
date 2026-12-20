@@ -6,11 +6,11 @@
  * (and prices, when enabled) come from the dashboard's price list.
  */
 
-import { useActionState, useEffect, useRef, useState, isValidElement, cloneElement } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { CalendarCheck, ChevronDown, Clock, FileText, ImagePlus, Paperclip, X } from "lucide-react";
 import { AxleDiagram } from "@/components/AxleDiagram";
 import { Button } from "@/components/Button";
-import { SubmitButton, SuccessTick } from "@/components/FormParts";
+import { Field, FormFault, SubmitButton, SuccessCard } from "@/components/FormParts";
 import { DateCalendar } from "@/components/DateCalendar";
 import { submitRoadworthyBooking } from "@/lib/roadworthy-action";
 import { submitKeepingAnswers } from "@/lib/submit-form";
@@ -47,31 +47,6 @@ function fallbackDays(minDate: string, openDays: number[]): RwcDay[] {
   return out;
 }
 
-function Field({
-  label, name, required, hint, children,
-}: {
-  label: string;
-  name: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  const hintId = hint ? `${name}-hint` : undefined;
-  const control =
-    hintId && isValidElement(children)
-      ? cloneElement(children as React.ReactElement<{ "aria-describedby"?: string }>, { "aria-describedby": hintId })
-      : children;
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={name} className={labelBase}>
-        {label}
-        {required && <span className="ml-1 text-accent-text">*</span>}
-      </label>
-      {control}
-      {hint && <p id={hintId} className="text-xs text-mute">{hint}</p>}
-    </div>
-  );
-}
 
 // Device-local "remember me" for repeat customers. Contact fields only.
 const SAVED_KEY = "arrow.rwc.customer";
@@ -310,7 +285,6 @@ export function RoadworthyBookingForm({
     // Success replaces the form — bring the confirmation into view so mobile
     // users aren't left staring at where the bottom of the form used to be.
     if (state?.ok) {
-      document.getElementById("book")?.scrollIntoView({ behavior: "smooth", block: "start" });
       // Persist (or clear) the contact details for next time, per the checkbox.
       try {
         if (remember && pendingSave.current) {
@@ -395,8 +369,7 @@ export function RoadworthyBookingForm({
 
   if (state?.ok) {
     return (
-      <div className="card p-8 text-center sm:p-10">
-        <SuccessTick className="mx-auto" />
+      <SuccessCard>
         <h3 className="mt-5 font-display text-2xl font-semibold text-bone">
           Booking request received.
         </h3>
@@ -419,11 +392,12 @@ export function RoadworthyBookingForm({
           </a>
           .
         </p>
-      </div>
+      </SuccessCard>
     );
   }
 
   return (
+    <FormFault state={state}>
     <form ref={formRef} action={formAction} className="grid gap-5" noValidate onSubmit={(e) => { captureForSave(); submitKeepingAnswers(e, formAction); }} onInput={recomputeComplete} onChange={recomputeComplete}>
       {/* Honeypot — must remain empty. Hidden from real users + assistive tech. */}
       <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -497,16 +471,16 @@ export function RoadworthyBookingForm({
         <Field label="Last name" name="lastName" required>
           <input id="lastName" name="lastName" type="text" required maxLength={RWC_FIELD_MAX.lastName} autoComplete="family-name" className={inputBase} />
         </Field>
-        <Field label="ABN" name="abn" hint="Required when booking as a company — goes on the invoice.">
+        <Field label="ABN" name="abn" optional={false} hint="Required when booking as a company — goes on the invoice.">
           <input id="abn" name="abn" type="text" inputMode="numeric" placeholder="11 digits" maxLength={RWC_FIELD_MAX.abn} value={abn} onChange={(e) => setAbn(e.target.value)} className={inputBase} />
           {abnCheck.state === "checking" ? (
             <p className="mt-1 text-xs text-mute">Checking the ABN…</p>
           ) : abnCheck.state === "ok" ? (
-            <p className="mt-1 text-xs text-green-400">✓ {abnCheck.name}{abnCheck.gst === false ? " · not GST registered" : ""}</p>
+            <p className="mt-1 text-xs font-medium text-emerald-700">✓ {abnCheck.name}{abnCheck.gst === false ? " · not GST registered" : ""}</p>
           ) : abnCheck.state === "invalid" ? (
-            <p className="mt-1 text-xs text-amber-400">That ABN doesn&rsquo;t look right — please check the 11 digits.</p>
+            <p className="mt-1 text-xs font-medium text-amber-700">That ABN doesn&rsquo;t look right — please check the 11 digits.</p>
           ) : abnCheck.state === "nomatch" ? (
-            <p className="mt-1 text-xs text-amber-400">We couldn&rsquo;t find that ABN on the register — double-check it.</p>
+            <p className="mt-1 text-xs font-medium text-amber-700">We couldn&rsquo;t find that ABN on the register — double-check it.</p>
           ) : null}
         </Field>
         <Field label="Company name" name="companyName" hint="Auto-filled from your ABN — edit if needed.">
@@ -522,7 +496,7 @@ export function RoadworthyBookingForm({
           </div>
         </Field>
         <Field label="Driver licence number" name="licenceNumber" required hint="Needed for the inspection paperwork.">
-          <input id="licenceNumber" name="licenceNumber" type="text" maxLength={RWC_FIELD_MAX.licenceNumber} className={inputBase} />
+          <input id="licenceNumber" name="licenceNumber" type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="As printed on your licence" maxLength={RWC_FIELD_MAX.licenceNumber} className={inputBase} />
         </Field>
         <Field label="Residential address" name="address" required hint="As shown on your driver licence.">
           <div className="relative">
@@ -551,7 +525,7 @@ export function RoadworthyBookingForm({
                         setAddress(sug);
                         setAddrOpen(false);
                       }}
-                      className="block w-full px-4 py-2.5 text-left text-sm text-bone hover:bg-ink-3"
+                      className="block min-h-11 w-full px-4 py-3 text-left text-sm text-bone hover:bg-ink-3"
                     >
                       {sug}
                     </button>
@@ -646,19 +620,19 @@ export function RoadworthyBookingForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Vehicle make" name="vehicleMake" required>
-          <input id="vehicleMake" name="vehicleMake" type="text" maxLength={RWC_FIELD_MAX.vehicleMake} placeholder="e.g. Kenworth" className={inputBase} />
+          <input id="vehicleMake" name="vehicleMake" type="text" required autoComplete="off" maxLength={RWC_FIELD_MAX.vehicleMake} placeholder="e.g. Kenworth" className={inputBase} />
         </Field>
         <Field label="Vehicle model" name="vehicleModel" required>
-          <input id="vehicleModel" name="vehicleModel" type="text" maxLength={RWC_FIELD_MAX.vehicleModel} placeholder="e.g. T410" className={inputBase} />
+          <input id="vehicleModel" name="vehicleModel" type="text" required autoComplete="off" maxLength={RWC_FIELD_MAX.vehicleModel} placeholder="e.g. T410" className={inputBase} />
         </Field>
         <Field label="Build year" name="vehicleYear" required>
-          <input id="vehicleYear" name="vehicleYear" type="number" inputMode="numeric" placeholder="e.g. 2019" className={inputBase} />
+          <input id="vehicleYear" name="vehicleYear" type="text" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" placeholder="e.g. 2019" className={inputBase} />
         </Field>
         <Field label="VIN" name="vin" required hint="On the compliance / build plate.">
-          <input id="vin" name="vin" type="text" maxLength={RWC_FIELD_MAX.vin} placeholder="17 characters" className={inputBase + " uppercase"} />
+          <input id="vin" name="vin" type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={RWC_FIELD_MAX.vin} placeholder="17 characters" className={inputBase + " uppercase"} />
         </Field>
-        <Field label="Registration (rego)" name="rego" hint="Optional — leave blank if unregistered.">
-          <input id="rego" name="rego" type="text" maxLength={RWC_FIELD_MAX.rego} placeholder="e.g. ABC 123" className={inputBase + " uppercase"} />
+        <Field label="Registration (rego)" name="rego" hint="Leave blank if unregistered.">
+          <input id="rego" name="rego" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={RWC_FIELD_MAX.rego} placeholder="e.g. ABC 123" className={inputBase + " uppercase"} />
         </Field>
       </div>
 
@@ -717,7 +691,7 @@ export function RoadworthyBookingForm({
       <Field
         label="Photos and documents"
         name="photos"
-        hint="Optional — photos of the vehicle or a defect, a defect notice, an earlier inspection report or rego papers all help us prepare. Big photos are shrunk automatically."
+        hint="Photos of the vehicle or a defect, a defect notice, an earlier inspection report or rego papers all help us prepare. Big photos are shrunk automatically."
       >
         <div className="flex flex-col gap-3">
           <button
@@ -780,7 +754,7 @@ export function RoadworthyBookingForm({
                     type="button"
                     onClick={() => removeFile(i)}
                     aria-label={`Remove ${f.name}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-mute hover:bg-ink-3 hover:text-bone"
+                    className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-mute hover:bg-ink-3 hover:text-bone"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -798,7 +772,7 @@ export function RoadworthyBookingForm({
       </Field>
 
       {state && !state.ok && (
-        <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-sm border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-sm border border-accent/50 bg-accent/10 px-4 py-3 text-sm text-accent-text focus:outline-none">
           {state.error}
         </p>
       )}
@@ -828,7 +802,7 @@ export function RoadworthyBookingForm({
       )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-mute">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
           <input
             type="checkbox"
             checked={remember}
@@ -841,7 +815,7 @@ export function RoadworthyBookingForm({
           <button
             type="button"
             onClick={forgetSaved}
-            className="text-xs text-mute underline underline-offset-2 hover:text-bone"
+            className="inline-flex min-h-11 items-center text-xs text-mute underline underline-offset-2 hover:text-bone"
           >
             Not you? Clear saved details
           </button>
@@ -863,5 +837,6 @@ export function RoadworthyBookingForm({
         </p>
       </div>
     </form>
+    </FormFault>
   );
 }

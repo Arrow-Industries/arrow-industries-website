@@ -211,7 +211,7 @@ export async function submitCareersForm(
   if (!isPhone(mobile)) {
     return {
       ok: false,
-      error: "Please provide a valid mobile number.",
+      error: "That mobile number doesn't look right. Enter 7 to 15 digits, like 0412 345 678.",
       field: "mobile",
     };
   }
@@ -225,7 +225,7 @@ export async function submitCareersForm(
   if (!isEmail(email)) {
     return {
       ok: false,
-      error: "Please provide a valid email address.",
+      error: "That email address doesn't look right. It needs an @ and a domain, like name@example.com.au.",
       field: "email",
     };
   }
@@ -306,7 +306,7 @@ export async function submitCareersForm(
     return {
       ok: false,
       error:
-        "You've sent a few applications already. Please try again shortly, or call us direct.",
+        "You've sent a few applications already. Please try again in 10 minutes, or call us on 0499 717 171.",
     };
   }
 

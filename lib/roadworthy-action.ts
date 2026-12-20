@@ -135,10 +135,10 @@ export async function submitRoadworthyBooking(
     return { ok: false, error: "That ABN doesn't look right — it should be 11 digits.", field: "abn" };
   if (!phone) return { ok: false, error: "Please provide a phone number.", field: "phone" };
   if (!isPhone(phone))
-    return { ok: false, error: "Please provide a valid phone number.", field: "phone" };
+    return { ok: false, error: "That phone number doesn't look right. Enter 7 to 15 digits, like 412 345 678.", field: "phone" };
   if (!email) return { ok: false, error: "Please provide an email address.", field: "email" };
   if (!isEmail(email))
-    return { ok: false, error: "Please provide a valid email address.", field: "email" };
+    return { ok: false, error: "That email address doesn't look right. It needs an @ and a domain, like name@example.com.au.", field: "email" };
   if (!licence)
     return { ok: false, error: "Please provide your driver licence number.", field: "licenceNumber" };
   if (address.length < 8)
@@ -172,7 +172,7 @@ export async function submitRoadworthyBooking(
   // one-day notice period. The far end is the last day the calendar offers.
   const dateProblem = rwcDateProblem(preferredDate, shopToday(), leadDays);
   if (dateProblem === "invalid")
-    return { ok: false, error: "Please pick a valid date.", field: "preferredDate" };
+    return { ok: false, error: "Please pick a date from the calendar.", field: "preferredDate" };
   if (dateProblem === "too-soon")
     return {
       ok: false,
@@ -259,7 +259,7 @@ export async function submitRoadworthyBooking(
 
   const limited = await rateLimit();
   if (!limited.ok)
-    return { ok: false, error: "Too many requests — please wait a moment and try again, or call us." };
+    return { ok: false, error: "You've sent a few requests already. Please try again in 10 minutes, or call us on 0499 717 171." };
 
   const serviceLabel = kind === "defect" ? "defect clearance certificate" : kind === "second" ? "2nd inspection" : "roadworthy inspection";
   const name = `${firstName} ${lastName}`;
@@ -424,7 +424,7 @@ export async function submitRoadworthyBooking(
   }
 
   if (!saved && !emailed) {
-    return { ok: false, error: "Something went wrong sending your request. Please call us and we'll book you in." };
+    return { ok: false, error: "Something went wrong sending your request. Please call us on 0499 717 171 and we'll book you in." };
   }
   return { ok: true };
 }

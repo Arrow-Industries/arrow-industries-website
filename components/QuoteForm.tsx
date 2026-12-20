@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  cloneElement,
-  isValidElement,
   useActionState,
   useEffect,
   useRef,
@@ -16,7 +14,7 @@ import {
 } from "lucide-react";
 import { submitQuoteForm } from "@/lib/email";
 import { Button } from "@/components/Button";
-import { SubmitButton, SuccessTick } from "@/components/FormParts";
+import { Field, FormFault, SubmitButton, SuccessCard } from "@/components/FormParts";
 import { cn } from "@/lib/utils";
 import { site } from "@/data/site";
 import { formatBytes, prepareFiles, LIMIT_HINT } from "@/lib/upload-limits";
@@ -133,8 +131,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
 
   if (state?.ok) {
     return (
-      <div className="card p-8 text-center sm:p-10">
-        <SuccessTick className="mx-auto" />
+      <SuccessCard>
         <h2 className="mt-5 font-display text-2xl font-semibold text-bone">
           Thanks — your enquiry has been sent.
         </h2>
@@ -162,11 +159,12 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
             Back to homepage
           </Button>
         </div>
-      </div>
+      </SuccessCard>
     );
   }
 
   return (
+    <FormFault state={state}>
     <form
       ref={formRef}
       action={formAction}
@@ -301,6 +299,9 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
             name="vinNumber"
             type="text"
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={17}
             placeholder="e.g. 6F5000000XXXXXXXX"
             className={inputBase}
           />
@@ -347,7 +348,12 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
         />
       </Field>
 
-      <Field label="Message / extra notes" name="description">
+      <Field
+        label="Message / extra notes"
+        name="description"
+        optional={false}
+        hint="Tell us what you need here, or fill in the vehicle details above."
+      >
         <textarea
           id="description"
           name="description"
@@ -383,7 +389,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
           />
         </Field>
 
-        <Field label="Email" name="email" hint="Email or phone required.">
+        <Field label="Email" name="email" optional={false} hint="We need an email or a phone number.">
           <input
             id="email"
             name="email"
@@ -393,7 +399,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
           />
         </Field>
 
-        <Field label="Phone" name="phone">
+        <Field label="Phone" name="phone" optional={false} hint="An email or a phone number is enough.">
           <input
             id="phone"
             name="phone"
@@ -471,7 +477,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
                     type="button"
                     onClick={() => removeFile(i)}
                     aria-label={`Remove ${f.name}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-mute hover:bg-ink-3 hover:text-bone"
+                    className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-mute hover:bg-ink-3 hover:text-bone"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -512,42 +518,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
         </p>
       </div>
     </form>
+    </FormFault>
   );
 }
 
-function Field({
-  label,
-  name,
-  required,
-  hint,
-  children,
-}: {
-  label: string;
-  name: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  const hintId = hint ? `${name}-hint` : undefined;
-  const control =
-    hintId && isValidElement(children)
-      ? cloneElement(
-          children as React.ReactElement<{ "aria-describedby"?: string }>,
-          { "aria-describedby": hintId },
-        )
-      : children;
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={name} className={labelBase}>
-        {label}
-        {required && <span className="ml-1 text-accent-text">*</span>}
-      </label>
-      {control}
-      {hint && (
-        <p id={hintId} className="text-xs text-mute">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-}

@@ -73,6 +73,7 @@ function Select({
 /** One numbered step of the build, folding open and shut. */
 function Step({
   n,
+  of,
   title,
   status,
   alert,
@@ -81,6 +82,8 @@ function Step({
   children,
 }: {
   n: number;
+  /** How many steps there are in all, so each head can say "2 of 5". */
+  of: number;
   title: string;
   status?: string;
   alert?: boolean;
@@ -93,7 +96,10 @@ function Step({
     <section className="cfg-step" data-open={open}>
       <h3>
         <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="cfg-step-head">
-          <small>{String(n).padStart(2, "0")}</small>
+          <small aria-label={`Step ${n} of ${of}`}>
+            {String(n).padStart(2, "0")}
+            <i aria-hidden>/{String(of).padStart(2, "0")}</i>
+          </small>
           <b>{title}</b>
           {status && <span className={cn("cfg-status", alert && "alert")}>{status}</span>}
           <i className="plus" aria-hidden />
@@ -833,6 +839,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
       <div className="cfg-steps">
         <Step
           n={1}
+          of={stepIds.length}
           title="Product & chassis"
           status={[type?.name, isArrowTrailer ? "Arrow" : truckName].filter(Boolean).join(" · ")}
           open={openStep === "start"}
@@ -931,6 +938,9 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
                       id="cfg-other"
                       value={otherTruck}
                       onChange={(e) => setOtherTruck(e.target.value)}
+                      placeholder="e.g. Kenworth T410"
+                      autoComplete="off"
+                      maxLength={80}
                       className="field"
                     />
                   </div>
@@ -978,6 +988,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
             <Step
               key={section.id}
               n={i + 2}
+              of={stepIds.length}
               title={section.title}
               status={waiting ? `${waiting} to choose` : count ? `${count} chosen` : "None"}
               alert={waiting > 0}
@@ -1033,15 +1044,20 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
                     {options
                       .filter((o) => o.custom && chosen.has(o.id))
                       .map((o) => (
-                        <input
-                          key={o.id}
-                          aria-label={`${group.name}: your details`}
-                          value={typed[o.id] ?? ""}
-                          onChange={(e) => setTyped((t) => ({ ...t, [o.id]: e.target.value }))}
-                          placeholder={/length|height|width/i.test(group.name) ? "In millimetres, e.g. 5200" : "Tell us what you need"}
-                          maxLength={120}
-                          className="field mt-2"
-                        />
+                        <label key={o.id} className="cfg-typed">
+                          <span className="field-label">
+                            {/length|height|width/i.test(group.name) ? `${group.name} in millimetres` : `${group.name}: your details`}
+                          </span>
+                          <input
+                            value={typed[o.id] ?? ""}
+                            onChange={(e) => setTyped((t) => ({ ...t, [o.id]: e.target.value }))}
+                            placeholder={/length|height|width/i.test(group.name) ? "e.g. 5200" : "Tell us what you need"}
+                            inputMode={/length|height|width/i.test(group.name) ? "numeric" : undefined}
+                            autoComplete="off"
+                            maxLength={120}
+                            className="field"
+                          />
+                        </label>
                       ))}
                   </fieldset>
                 );
@@ -1055,6 +1071,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
 
         <Step
           n={sectionSteps.length + 2}
+          of={stepIds.length}
           title="Review your build"
           status={openCount ? `${openCount} to choose` : "Ready to send"}
           alert={openCount > 0}

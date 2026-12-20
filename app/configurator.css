@@ -58,7 +58,7 @@
 /* ---------- The steps ---------- */
 .cfg-steps { min-width: 0; border-top: 2px solid var(--ink); }
 .cfg-step { border-bottom: 1px solid var(--line); }
-.cfg-step-head { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 17px 0; text-align: left; }
+.cfg-step-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 17px 0; text-align: left; }
 .cfg-step-head small { font-family: var(--mono); font-size: 12px; color: var(--red); }
 .cfg-step-head b { font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: clamp(1.5rem, 1.9vw, 1.85rem); line-height: 1; transition: color .2s; }
 .cfg-step-head:hover b { color: var(--red); }
@@ -128,7 +128,7 @@
   .cfg-readout { grid-template-columns: repeat(3, 1fr); }
   .cfg-readout > div:nth-child(n + 4) { display: none; }
   .cfg-readout dd { font-size: 13.5px; }
-  .cfg-step-head { grid-template-columns: 1.7rem minmax(0, 1fr) auto; }
+  .cfg-step-head { grid-template-columns: auto minmax(0, 1fr) auto; }
   .cfg-status { grid-column: 2; grid-row: 2; max-width: none; margin-top: -8px; }
   .cfg-step-head .plus { grid-column: 3; grid-row: 1; }
   .cfg-step-body { padding-left: 0; }
@@ -194,3 +194,18 @@
 .cfg-chip:disabled, .cfg-product:disabled { opacity: .45; cursor: not-allowed; }
 .cfg-chip:disabled:hover { border-color: #cbc7be; }
 .cfg-chip[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }
+
+/* ---------- Easier to use ---------- */
+.cfg-typed { display: grid; gap: 8px; margin-top: 12px; }
+.cfg-step-head small { white-space: nowrap; }
+.cfg-step-head small i { font-style: normal; opacity: .55; }
+/* Anything pressed with a finger gets a full-size target. */
+.cfg-chip { min-height: 44px; }
+@media (pointer: coarse) {
+  .cfg-next, .cfg-reset { min-height: 44px; }
+  .cfg-sheet-sec > button { min-height: 44px; align-items: center; }
+}
+/* No hover on a touch screen, so "Change" is simply shown. */
+@media (hover: none) {
+  .cfg-sheet-sec > button span { opacity: 1; }
+}

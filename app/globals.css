@@ -419,6 +419,13 @@
     background-color: var(--color-ink-3);
     color: var(--color-bone);
   }
+  /* The field the server has asked to be fixed is ringed in red. */
+  .field[aria-invalid="true"],
+  [data-fault] .field {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-accent);
+  }
+
   .field-label {
     display: block;
     font-size: 0.875rem;

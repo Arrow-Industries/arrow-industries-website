@@ -113,14 +113,14 @@ export async function submitQuoteForm(
   if (email && !isEmail(email)) {
     return {
       ok: false,
-      error: "Please provide a valid email address.",
+      error: "That email address doesn't look right. It needs an @ and a domain, like name@example.com.au.",
       field: "email",
     };
   }
   if (phone && !isPhone(phone)) {
     return {
       ok: false,
-      error: "Please provide a valid phone number.",
+      error: "That phone number doesn't look right. Enter 7 to 15 digits, like 0412 345 678.",
       field: "phone",
     };
   }
@@ -146,7 +146,7 @@ export async function submitQuoteForm(
     return {
       ok: false,
       error:
-        "You've sent a few enquiries already. Please try again shortly, or call us direct.",
+        "You've sent a few enquiries already. Please try again in 10 minutes, or call us on 0499 717 171.",
     };
   }
 
