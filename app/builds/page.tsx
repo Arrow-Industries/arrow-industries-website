@@ -68,6 +68,7 @@ export default async function BuildsPage() {
         compact
         eyebrow="Builds"
         heading="Recent work from the Arrow workshop."
+        body="Recent tipper bodies, dog trailers and semi tipper trailers from the Arrow Industries workshop in Campbellfield, Melbourne, built for operators across Victoria."
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Builds", href: "/builds" },

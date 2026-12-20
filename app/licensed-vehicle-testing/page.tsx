@@ -27,11 +27,13 @@ const SLUG = "licensed-vehicle-testing";
 const lvtService = getServiceBySlug(SLUG);
 const lvtContent = getServiceContent(SLUG);
 
+const PAGE_DESCRIPTION =
+  "VicRoads-licensed heavy vehicle and trailer inspections in Campbellfield — prime movers, rigid trucks, tippers, dog and semi trailers. Book online.";
+
 export const metadata: Metadata = pageMetadata({
   title:
     "Heavy Vehicle & Trailer Roadworthy Inspections — Campbellfield",
-  description:
-    "VicRoads-licensed heavy vehicle and trailer inspections in Campbellfield — prime movers, rigid trucks, tippers, dog and semi trailers. Book online.",
+  description: PAGE_DESCRIPTION,
   path: `/${SLUG}`,
 });
 
@@ -199,7 +201,20 @@ export default async function RoadworthyPage() {
     <>
       <JsonLd
         data={[
-          ...(lvtService ? [serviceSchema(lvtService, lvtContent)] : []),
+          ...(lvtService
+            ? [
+                serviceSchema(lvtService, lvtContent, {
+                  // The page's own words, and the inspection hours, which are
+                  // not the workshop's.
+                  name: "Heavy vehicle and trailer roadworthy inspections",
+                  description: PAGE_DESCRIPTION,
+                  hours: [1, 2, 3, 4, 5, 6, 7].flatMap((d) => {
+                    const h = hoursByDay[String(d)];
+                    return h ? [{ day: weekdayNames[d], opens: h.start, closes: h.end }] : [];
+                  }),
+                }),
+              ]
+            : []),
           faqPageSchema(faqs),
           breadcrumbSchema(crumbs),
         ]}
@@ -228,7 +243,10 @@ export default async function RoadworthyPage() {
             roadworthy <span className="red">inspections.</span>
           </h1>
           <div className="row">
-            <p>Heavy vehicle and trailer inspections at our Campbellfield workshop.</p>
+            <p>
+              Arrow Industries is a VicRoads licensed vehicle tester in Campbellfield, Melbourne, inspecting heavy
+              vehicles and trailers for owners and fleets across Victoria.
+            </p>
             <div className="actions">
               <Action href="#book">Book an inspection</Action>
               <Action href={site.phoneHref} tone="line" arrow={false}>

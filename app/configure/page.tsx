@@ -28,7 +28,7 @@ export default async function ConfigurePage() {
         compact
         eyebrow="Configure"
         heading="Configure your build."
-        body="Choose the options that suit your work, then send your build to the workshop for a quote."
+        body="Choose the options for an Arrow tipper body, dog trailer or semi tipper trailer, then send your build to our workshop in Campbellfield, Victoria, for a quote."
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Configure", href: "/configure" },

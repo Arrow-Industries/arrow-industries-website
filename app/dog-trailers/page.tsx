@@ -10,7 +10,7 @@ const slug = "dog-trailers";
 
 const meta = {
   title:
-    "Dog Trailers — Built to Match Your Truck Setup",
+    "Dog Trailers Melbourne — Built to Match Your Truck Setup",
   description:
     "Tri-axle and quad-axle dog trailers engineered to match your tipper — drawbar, hydraulics, brakes and electricals built as one setup for civil and quarry fleets.",
 };
@@ -114,7 +114,8 @@ export default function Page() {
         meta,
         hero: {
           badge: "Dog Trailers",
-          subtext: "Matched to your tipper. 3-axle and 4-axle.",
+          subtext:
+            "Arrow Industries builds 3-axle and 4-axle dog trailers in Campbellfield, Melbourne, matched to your tipper, for civil and quarry fleets across Victoria.",
           capability: ["3-axle", "4-axle"],
           image: media.truckAndDogDusk.src,
           imageAlt: media.truckAndDogDusk.alt,

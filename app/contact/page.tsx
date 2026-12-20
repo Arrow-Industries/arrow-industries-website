@@ -15,12 +15,18 @@ import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
 import { PageHero } from "@/components/PageHero";
 import { SectionHeader } from "@/components/SectionHeader";
+import { Acc, Split } from "@/components/Blocks";
 import { CTASection } from "@/components/CTASection";
+import { JsonLd } from "@/components/JsonLd";
+import { contactFAQs } from "@/data/faqs";
+import { flags } from "@/data/flags";
+import { faqPageSchema } from "@/lib/schema";
 import { media } from "@/data/media";
 import { site } from "@/data/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact Arrow Industries — Campbellfield Workshop",
+  brandInTitle: true,
   description:
     "Contact Arrow Industries at our Campbellfield workshop. Phone, email, address and hours for tipper, trailer, repair and roadworthy enquiries.",
   path: "/contact",
@@ -38,12 +44,15 @@ const mapEmbed =
 const [emailName, emailDomain] = site.email.split("@");
 
 export default function ContactPage() {
+  const faqs = contactFAQs({ roadworthy: flags.roadworthyAvailable });
   return (
     <>
+      <JsonLd data={faqPageSchema(faqs)} />
       <PageHero
         compact
         eyebrow="Contact"
         heading="Talk to the workshop."
+        body={`Call, text, email or visit Arrow Industries at ${site.address.line1}, ${site.address.suburb}, Victoria, for tipper bodies, trailers, repairs and roadworthy inspections.`}
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Contact", href: "/contact" },
@@ -193,6 +202,18 @@ export default function ContactPage() {
           </div>
         </Container>
       </section>
+
+      <Split
+        id="questions"
+        label="Questions"
+        heading={
+          <>
+            Asked <span className="red">often.</span>
+          </>
+        }
+      >
+        <Acc plain items={faqs.map((f) => ({ q: f.question, a: f.answer }))} />
+      </Split>
 
       <CTASection
         eyebrow="Request a quote"

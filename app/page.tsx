@@ -1,10 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Action, Facts, Head, NextLink, Steps } from "@/components/Blocks";
+import { Acc, Action, Facts, Head, NextLink, Split, Steps } from "@/components/Blocks";
+import { JsonLd } from "@/components/JsonLd";
 import { CTASection } from "@/components/CTASection";
 import { media } from "@/data/media";
 import { partners } from "@/data/partners";
 import { site } from "@/data/site";
+import { homeFAQs } from "@/data/faqs";
+import { flags } from "@/data/flags";
+import { faqPageSchema } from "@/lib/schema";
 
 // Canonical for the home page is emitted directly in JSX (not via the
 // Metadata.alternates.canonical API) so the trailing slash is preserved.
@@ -39,11 +43,13 @@ const range = [
 const partnerRow = ["SAF-Holland", "JOST", "Hella", "Bartlett", "Base Air", "Wurth", "Bulla Tarps"];
 
 export default function HomePage() {
+  const faqs = homeFAQs({ roadworthy: flags.roadworthyAvailable });
   const logos = partners.filter((p) => p.logo && partnerRow.includes(p.name));
 
   return (
     <>
       <link rel="canonical" href={`${site.url}/`} />
+      <JsonLd data={faqPageSchema(faqs)} />
 
       <section className="hero">
         <div className="wrap">
@@ -57,7 +63,10 @@ export default function HomePage() {
               </h1>
             </div>
             <div className="hero-side">
-              <p>Tipper bodies for any make or model. Arrow-built dog and semi trailers.</p>
+              <p>
+                Arrow Industries builds tipper bodies for any make or model of truck, and dog and semi tipper
+                trailers, in Campbellfield, Melbourne, for civil, quarry and fleet operators across Victoria.
+              </p>
               <div className="actions">
                 <Action href="/request-a-quote">Request a quote</Action>
                 <Action href="#range" tone="line" arrow={false}>
@@ -199,6 +208,18 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <Split
+        id="questions"
+        label="Questions"
+        heading={
+          <>
+            Asked <span className="red">often.</span>
+          </>
+        }
+      >
+        <Acc plain items={faqs.map((f) => ({ q: f.question, a: f.answer }))} />
+      </Split>
 
       <CTASection
         heading={

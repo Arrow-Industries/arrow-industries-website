@@ -266,7 +266,7 @@ export default function Page() {
       <ProductPage
         crumbs={crumbs}
         title={["Tipper", "bodies."]}
-        sub="Built in Melbourne, for any make or model of truck."
+        sub="Arrow Industries builds tipper bodies in Campbellfield, Melbourne, for any make or model of truck, for civil, quarry, demolition, construction and fleet operators across Victoria."
         photo={{ src: media.tipperGraphite.src, alt: media.tipperGraphite.alt }}
         facts={[
           ["Any", "Make or model of truck"],

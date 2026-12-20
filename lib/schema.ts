@@ -6,8 +6,10 @@ import type { FAQ } from "@/data/faqs";
 export function localBusinessSchema() {
   return {
     "@context": "https://schema.org",
-    "@type": "AutomotiveBusiness",
+    // A builder first, a repair and roadworthy workshop as well.
+    "@type": ["AutomotiveBusiness", "AutoRepair"],
     "@id": `${site.url}/#business`,
+    parentOrganization: { "@id": `${site.url}/#organization` },
     name: site.name,
     legalName: site.legalName,
     description: site.description,
@@ -18,7 +20,7 @@ export function localBusinessSchema() {
     image: `${site.url}/images/site/workshop-front-v1.jpg`,
     // Google requires a raster logo (PNG/JPG); SVG is not accepted.
     logo: `${site.url}/images/logo-black.png`,
-    priceRange: "$$",
+    hasMap: site.address.mapsHref,
     address: {
       "@type": "PostalAddress",
       streetAddress: site.address.line1,
@@ -40,9 +42,9 @@ export function localBusinessSchema() {
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
-        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        opens: "07:00",
-        closes: "16:00",
+        dayOfWeek: [...site.opening.days],
+        opens: site.opening.opens,
+        closes: site.opening.closes,
       },
     ],
     sameAs: [
@@ -61,21 +63,43 @@ export function localBusinessSchema() {
   };
 }
 
-export function serviceSchema(service: Service, content: ServiceContent) {
+/** Hours a service keeps when they differ from the workshop's own. */
+export type ServiceHours = { day: string; opens: string; closes: string }[];
+
+/**
+ * One service or product line. `overrides` is for a page whose own wording is
+ * the truth: its heading as the name, its description, and its own hours.
+ */
+export function serviceSchema(
+  service: Service,
+  content: ServiceContent,
+  overrides: { name?: string; description?: string; hours?: ServiceHours } = {},
+) {
+  const name = overrides.name ?? service.title;
   return {
     "@context": "https://schema.org",
     "@type": "Service",
     "@id": `${site.url}${service.href}#service`,
-    name: service.title,
-    description: content.metaDescription,
+    name,
+    description: overrides.description ?? content.metaDescription,
     url: `${site.url}${service.href}`,
     provider: { "@id": `${site.url}/#business` },
     areaServed: [
       { "@type": "State", name: "Victoria" },
       { "@type": "City", name: "Melbourne" },
     ],
-    serviceType: service.title,
+    serviceType: name,
     category: service.category === "product" ? "Manufacturing" : "Vehicle services",
+    ...(overrides.hours?.length
+      ? {
+          hoursAvailable: overrides.hours.map((h) => ({
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: h.day,
+            opens: h.opens,
+            closes: h.closes,
+          })),
+        }
+      : null),
   };
 }
 

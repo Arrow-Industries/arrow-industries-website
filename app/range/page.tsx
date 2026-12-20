@@ -7,7 +7,7 @@ import { media } from "@/data/media";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "What We Build — Tipper Bodies, Dog Trailers & Semi Trailers",
+  title: "What We Build — Tipper Bodies, Dog & Semi Trailers, Melbourne",
   description:
     "Arrow Industries builds tipper truck bodies for any make or model, and Arrow dog and semi trailers, in Campbellfield, Melbourne.",
   path: "/range",
@@ -50,7 +50,7 @@ export default function RangePage() {
             What we <span className="red">build.</span>
           </>
         }
-        sub="Built to the chassis, the load and the work."
+        sub="Tipper bodies, dog trailers and semi tipper trailers, built in Campbellfield, Melbourne, to the chassis, the load and the work, for operators across Victoria."
         actions={
           <>
             <Action href="/request-a-quote">Request a quote</Action>

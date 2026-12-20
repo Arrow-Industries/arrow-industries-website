@@ -186,7 +186,7 @@ export default function FinancePage() {
             <span className="red">working sooner.</span>
           </>
         }
-        sub="Competitive asset finance, arranged through our partner Linx Australia Group."
+        sub="Arrow Industries in Campbellfield, Victoria, arranges asset finance for operators buying tipper bodies and trailers, through our partner Linx Australia Group."
         actions={
           <>
             <Action href="#apply">Apply for finance</Action>

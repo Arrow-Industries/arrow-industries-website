@@ -78,7 +78,7 @@ export function TrailerPageTemplate({ config }: { config: TrailerPageConfig }) {
 
   return (
     <>
-      <JsonLd data={[serviceSchema(service, schemaContent), faqPageSchema(faqs), breadcrumbSchema(crumbs)]} />
+      <JsonLd data={[serviceSchema(service, schemaContent, { name: hero.badge }), faqPageSchema(faqs), breadcrumbSchema(crumbs)]} />
       <ProductPage
         crumbs={crumbs}
         title={[first, `${rest.join(" ").toLowerCase()}.`]}

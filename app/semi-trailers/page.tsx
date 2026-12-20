@@ -9,7 +9,7 @@ const slug = "semi-trailers";
 
 const meta = {
   title:
-    "Semi Tipper Trailers — 2-Axle and 3-Axle, Built for Bulk Haulage",
+    "Semi Tipper Trailers Melbourne — 2-Axle and 3-Axle for Bulk Haulage",
   description:
     "Semi tipper trailers built to match your prime mover — 2 and 3 axle setups for higher volume and consistent tipping.",
 };
@@ -98,7 +98,8 @@ export default function Page() {
         meta,
         hero: {
           badge: "Semi Tipper Trailers",
-          subtext: "A tipping body behind your prime mover. 2-axle and 3-axle.",
+          subtext:
+            "Arrow Industries builds 2-axle and 3-axle semi tipper trailers in Campbellfield, Melbourne, for bulk haulage operators running prime movers across Victoria.",
           capability: ["2-axle", "3-axle"],
         },
         recentBuilds,

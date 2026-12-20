@@ -24,6 +24,7 @@ import { site } from "@/data/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Careers — Trades & Workshop Jobs at Arrow Industries",
+  brandInTitle: true,
   description:
     "Trades and workshop jobs at Arrow Industries, Campbellfield — boilermakers, auto electricians, painters, hydraulic fitters and apprentices. Apply in minutes.",
   path: "/careers",
@@ -181,7 +182,7 @@ export default function CareersPage() {
             <span className="red">with us.</span>
           </>
         }
-        sub="We’re always looking for reliable tradespeople and apprentices who take pride in their work."
+        sub="Arrow Industries builds and repairs tipper bodies and trailers in Campbellfield, Melbourne, Victoria, and is always looking for reliable tradespeople and apprentices who take pride in their work."
         actions={
           <>
             <Action href="#apply">Apply now</Action>

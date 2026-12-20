@@ -38,7 +38,7 @@ export default async function RequestAQuotePage() {
       <PageHero
         eyebrow="Build, repair or roadworthy"
         heading="Request a quote."
-        body="Share your chassis, payload, application and target lead time for a faster proposal and price."
+        body="Request a quote from Arrow Industries in Campbellfield, Victoria, for a tipper body, trailer, repair or roadworthy inspection. Share your chassis, payload, application and target lead time for a faster proposal and price."
         crumbs={[
           { label: "Home", href: "/" },
           { label: "Request a quote", href: "/request-a-quote" },

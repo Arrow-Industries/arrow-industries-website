@@ -27,6 +27,7 @@ import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = pageMetadata({
   title: "About Arrow Industries — Australian Truck Body & Trailer Manufacturer",
+  brandInTitle: true,
   description:
     "Custom tipper bodies, dog trailers and semi trailers designed, built and serviced at our Campbellfield workshop — 25+ years backing operators Australia-wide.",
   path: "/about",
@@ -165,7 +166,7 @@ export default function AboutPage() {
             <span className="red">for operators.</span>
           </>
         }
-        sub="Designed, fabricated and serviced from our Campbellfield workshop."
+        sub="Arrow Industries is a family-owned business in Campbellfield, Melbourne, that designs, builds and services tipper bodies and trailers for operators across Victoria."
         actions={
           <Action href="/builds" tone="line">
             See our work

@@ -22,10 +22,12 @@ const SLUG = "repairs-servicing";
 const repairsService = getServiceBySlug(SLUG);
 const repairsContent = getServiceContent(SLUG);
 
+const PAGE_DESCRIPTION =
+  "Tipper body, trailer and heavy vehicle component repairs, rebuilds and servicing from our Campbellfield workshop. Insurance work, hydraulics and fabrication.";
+
 export const metadata: Metadata = pageMetadata({
   title: "Truck Body & Trailer Repairs Campbellfield — Tipper Repair Workshop",
-  description:
-    "Tipper body, trailer and heavy vehicle component repairs, rebuilds and servicing from our Campbellfield workshop. Insurance work, hydraulics and fabrication.",
+  description: PAGE_DESCRIPTION,
   path: `/${SLUG}`,
 });
 
@@ -140,7 +142,7 @@ export default function RepairsPage() {
       <JsonLd
         data={[
           ...(repairsService
-            ? [serviceSchema(repairsService, repairsContent)]
+            ? [serviceSchema(repairsService, repairsContent, { description: PAGE_DESCRIPTION })]
             : []),
           faqPageSchema(faqs),
           breadcrumbSchema(crumbs),
@@ -167,7 +169,7 @@ export default function RepairsPage() {
             who <span className="red">build them.</span>
           </>
         }
-        sub="Tipper bodies, trailers and heavy vehicle components repaired, rebuilt and maintained in Campbellfield."
+        sub="Arrow Industries repairs, rebuilds and maintains tipper bodies, trailers and heavy vehicle components at its workshop in Campbellfield, Melbourne, for operators across Victoria."
         actions={
           <>
             <Action href={bookingUrl}>Book an inspection</Action>

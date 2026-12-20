@@ -143,7 +143,8 @@ function BuildTile({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={build.image}
-        alt=""
+        alt={build.title}
+        decoding="async"
         loading={eager ? "eager" : "lazy"}
         className="h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-mac)] group-hover:scale-[1.04]"
       />

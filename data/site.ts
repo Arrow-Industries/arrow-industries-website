@@ -28,6 +28,15 @@ export const site = {
     { label: "Saturday", time: "Closed" },
     { label: "Sunday", time: "Closed" },
   ],
+  /**
+   * The same workshop hours in the form search engines read. Change both
+   * together: the lines above are what visitors see on the contact page.
+   */
+  opening: {
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    opens: "07:00",
+    closes: "16:00",
+  },
   social: {
     facebook: "https://www.facebook.com/ArrowIndustriesCo/",
     instagram: "https://www.instagram.com/arrow_industries_co/",
