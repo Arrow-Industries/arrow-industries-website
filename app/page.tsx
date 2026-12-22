@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Acc, Action, Facts, Head, NextLink, Split, Steps } from "@/components/Blocks";
 import { JsonLd } from "@/components/JsonLd";
+import { ScrollFilm } from "@/components/ScrollFilm";
 import { CTASection } from "@/components/CTASection";
 import { media } from "@/data/media";
 import { partners } from "@/data/partners";
@@ -75,29 +76,10 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          {/* The film is shown whole, never cropped. The poster loads first. */}
-          <div className="film">
-            <Image
-              src="/images/home/hero-stage-v1.jpg"
-              alt="An Arrow tipper body in graphite"
-              width={1920}
-              height={1080}
-              priority
-              sizes="(min-width: 1400px) 1340px, 100vw"
-            />
-            <video
-              className="hero-bg-video"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              poster="/images/home/hero-stage-v1.jpg"
-              aria-hidden
-            >
-              <source src="/videos/home-hero.mp4" type="video/mp4" />
-            </video>
-          </div>
+        </div>
+        {/* The build goes together as the page is scrolled. Nothing is ever cropped. */}
+        <ScrollFilm />
+        <div className="wrap">
           <Facts
             items={[
               ["25+", "Years’ experience"],

@@ -54,6 +54,64 @@
 .film { margin-top: clamp(40px, 5vw, 64px); background: #0c0d0f; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
 .film { position: relative; }
 .film > img, .film > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* The build that goes together with the scroll. A dark drawing board holds
+   under the top bar while the body goes onto the truck a part at a time, drawn
+   as a CAD wireframe; then the drawing turns away and the real truck comes in.
+   The screen is sized from the height left over, so nothing is ever cropped. */
+.sfilm { --stage-h: calc(100svh - var(--bar-h)); --cap-h: 168px; --turn: 0; --cad: #8fd0ff; margin-top: clamp(40px, 5vw, 64px); background: #000; color: #fff; }
+.sfilm .sfilm-words .mlabel, .sfilm .sfilm-hint { color: #8d8a84; }
+.sfilm .sfilm-note { color: #b5b2ab; }
+.sfilm[data-scrub="on"] { height: calc(var(--stage-h) + 200svh); }
+.sfilm-pin { position: sticky; top: var(--bar-h); height: var(--stage-h); overflow: hidden; }
+.sfilm-group { display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.sfilm-screen { position: relative; width: min(100%, calc((var(--stage-h) - var(--cap-h)) * 16 / 9)); aspect-ratio: 16 / 9; }
+.sfilm-screen canvas, .sfilm-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* The real truck from the film comes up through the drawing. */
+.sfilm-film { opacity: var(--turn); }
+.sfilm-still { display: none; }
+/* The truck as a CAD wireframe: lit lines, drawn by the page at the screen's own sharpness. */
+.sfilm-cad { font-family: var(--mono); opacity: calc(1 - var(--turn)); filter: drop-shadow(0 0 3px rgb(40 140 255 / .9)) drop-shadow(0 0 14px rgb(40 140 255 / .4)); }
+.sfilm-cap { position: relative; width: min(1340px, 100% - var(--gutter) * 2); min-height: var(--cap-h); padding: 0 0 22px; }
+.sfilm-line { height: 2px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.sfilm-line i { display: block; height: 100%; background: var(--red); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.sfilm-words { display: grid; margin-top: 22px; }
+.sfilm-words > div { grid-area: 1 / 1; display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 40px; row-gap: 12px; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity .35s, transform .5s var(--ease-out); }
+.sfilm[data-phase="truck"] [data-step="truck"], .sfilm[data-phase="body"] [data-step="body"], .sfilm[data-phase="built"] [data-step="built"] { opacity: 1; transform: none; pointer-events: auto; }
+.sfilm-words .mlabel { grid-column: 1 / -1; }
+.sfilm-words .big { font-size: clamp(3rem, 5.4vw, 5.2rem); }
+.sfilm-note { justify-self: end; max-width: 30ch; padding-bottom: .5em; font-size: 17px; text-align: right; }
+.sfilm-hint { position: absolute; z-index: 1; left: 50%; top: 14px; translate: -50% 0; font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; transition: opacity .3s; }
+.sfilm[data-scrub="on"] .sfilm-hint { opacity: 1; }
+.sfilm[data-scrub="on"][data-moved="true"] .sfilm-hint { opacity: 0; }
+.sfilm-hint span { display: inline-block; margin-left: 4px; color: var(--red); }
+/* Where nothing moves, the stage is only as tall as its picture and shows the finished truck. */
+.sfilm[data-scrub="still"] { --turn: 1; }
+.sfilm[data-scrub="still"] .sfilm-pin { position: static; height: auto; }
+.sfilm[data-scrub="still"] canvas { display: none; }
+.sfilm[data-scrub="still"] .sfilm-still { display: block; }
+.sfilm[data-scrub="still"] .sfilm-line i { transform: none; }
+.sfilm[data-scrub="still"] [data-step="truck"] { opacity: 0; }
+.sfilm[data-scrub="still"] [data-step="built"] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sfilm { --turn: 1; }
+  .sfilm .sfilm-pin { position: static; height: auto; }
+  .sfilm canvas { display: none; }
+  .sfilm .sfilm-still { display: block; }
+  .sfilm .sfilm-line i { transform: none; }
+  .sfilm [data-step="truck"] { opacity: 0; }
+  .sfilm [data-step="built"] { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sfilm[data-scrub="on"] .sfilm-hint span { animation: sfilm-nudge 1.6s var(--ease-out) infinite; }
+}
+@keyframes sfilm-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(4px); } }
+@media (max-width: 700px) {
+  .sfilm { --cap-h: 190px; }
+  .sfilm-words > div { grid-template-columns: 1fr; }
+  .sfilm-words .big { font-size: 3.9rem; }
+  .sfilm-note { justify-self: start; text-align: left; padding-bottom: 0; font-size: 16px; }
+}
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
 .facts div { padding: 26px 24px 28px 0; }
 .facts div + div { padding-left: 24px; border-left: 1px solid var(--line); }
