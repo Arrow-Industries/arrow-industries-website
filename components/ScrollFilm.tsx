@@ -63,6 +63,21 @@ const MODEL = "/images/home/cad/tipper-10x4-v4";
 const CENTRE = [5050, 1400, 0];
 const VIEW_FROM = [-40, 6, 30000, 0.098 / 1280, 650 / 1280, 565 / 720];
 const VIEW_TO = [31.14, 0.36, 19579, 0.09084 / 1280, 705 / 1280, 542.1 / 720];
+/**
+ * A phone is tall and narrow, and a truck seen from the side can never be wider than the screen. So on a
+ * phone the truck opens on its front corner, turns right round as the page starts to move, and is built
+ * while seen along its length from the rear corner and a little above, drawn as large as the screen
+ * allows. It keeps that size until the lamps are on, then settles into the film's own view just as the film
+ * starts to show. Each row is [scroll, yaw, pitch, distance]; the last row is the film's view.
+ */
+const PATH_SMALL = [
+  [0, -60, 11, 30000],
+  [0.24, 56, 12, 30000],
+  [0.585, 50, 10, 30000],
+  [0.675, VIEW_TO[0], VIEW_TO[1], VIEW_TO[2]],
+];
+/** The space the whole build takes up, sizes included: what has to fit on a phone. */
+const BOX = [-250, 10400, 0, 3720, -1330, 1330];
 
 /** Line weight and strength for the three weights of line, near side and far side. */
 const WEIGHT = [1.7, 1.05, 0.7];
@@ -148,6 +163,9 @@ export function ScrollFilm() {
     const frames: (HTMLImageElement | undefined)[] = new Array(COUNT);
     const face = getComputedStyle(cad).fontFamily;
     let model: Chunk[] | null = null;
+    /** On a phone: how far the drawing reaches above the film's frame, and how much of that is out of sight. */
+    let room = 0;
+    let hidden = 0;
     let drawn = -1;
     let inked = "";
     let shown = 0;
@@ -186,7 +204,7 @@ export function ScrollFilm() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const W = Math.round(wide * dpr);
       const H = Math.round(tall * dpr);
-      const key = `${W}x${H}:${turn >= 1 ? "off" : p.toFixed(4)}`;
+      const key = `${W}x${H}:${turn >= 1 ? "off" : `${p.toFixed(4)}:${hidden.toFixed(1)}`}`;
       if (key === inked) return;
       inked = key;
       if (cad.width !== W || cad.height !== H) {
@@ -198,6 +216,16 @@ export function ScrollFilm() {
 
       const along = smooth(span(p, SPIN));
       const view = VIEW_FROM.map((v, n) => v + (VIEW_TO[n] - v) * along);
+      // How far the phone's own view has given way to the film's.
+      let hand = 1;
+      if (small) {
+        for (let n = 0; n < 3; n++) view[n] = PATH_SMALL[0][n + 1];
+        for (let leg = 1; leg < PATH_SMALL.length; leg++) {
+          hand = smooth(span(p, [PATH_SMALL[leg - 1][0], PATH_SMALL[leg][0]]));
+          for (let n = 0; n < 3; n++) view[n] += (PATH_SMALL[leg][n + 1] - PATH_SMALL[leg - 1][n + 1]) * hand;
+        }
+        for (let n = 3; n < 6; n++) view[n] = VIEW_TO[n];
+      }
       const yaw = (view[0] * Math.PI) / 180;
       const pitch = (view[1] * Math.PI) / 180;
       const far = view[2];
@@ -205,9 +233,38 @@ export function ScrollFilm() {
       const sy = Math.sin(yaw);
       const cp = Math.cos(pitch);
       const sp = Math.sin(pitch);
-      const k = view[3] * W;
-      const ox = W * view[4];
-      const oy = H * view[5];
+      // The film's own frame is the bottom of the canvas; on a phone the canvas has spare room above it.
+      const over = H - Math.round((cad.parentElement?.clientHeight ?? tall) * dpr);
+      let k = view[3] * W;
+      let ox = W * view[4];
+      let oy = over + (H - over) * view[5];
+      if (small) {
+        // Fit the whole build to the screen, then ease to the film's size and place for the handover.
+        let x0 = Infinity;
+        let x1 = -Infinity;
+        let y1 = -Infinity;
+        let y0 = Infinity;
+        for (let n = 0; n < 8; n++) {
+          const x = BOX[n & 1] - CENTRE[0];
+          const y = BOX[2 + ((n >> 1) & 1)] - CENTRE[1];
+          const z = BOX[4 + ((n >> 2) & 1)];
+          const xa = x * cy + z * sy;
+          const za = z * cy - x * sy;
+          const s = far / (far + za * cp - y * sp);
+          const ux = xa * s;
+          const uy = -((y * cp + za * sp) * s + CENTRE[1]);
+          x0 = Math.min(x0, ux);
+          x1 = Math.max(x1, ux);
+          y0 = Math.min(y0, uy);
+          y1 = Math.max(y1, uy);
+        }
+        const edge = 8 * dpr;
+        const top = Math.min(over, hidden * dpr);
+        const fit = Math.max(k, Math.min((W - edge * 2) / (x1 - x0), (H - top - edge * 2) / (y1 - y0)));
+        ox += (W / 2 - (fit * (x0 + x1)) / 2 - ox) * (1 - hand);
+        oy += ((H + top) / 2 - (fit * (y0 + y1)) / 2 - oy) * (1 - hand);
+        k += (fit - k) * (1 - hand);
+      }
       const put = (x: number, y: number, z: number, out: Float32Array | number[], at: number) => {
         x -= CENTRE[0];
         y -= CENTRE[1];
@@ -330,7 +387,9 @@ export function ScrollFilm() {
           pen.textAlign = "center";
           // A size along the truck reads above its line; an upright one is turned to run up beside it.
           pen.save();
-          pen.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          // On a phone the length sits a little way back along its line, clear of the tarp roller behind it.
+          const at = small && up ? 0.64 : 0.5;
+          pen.translate(a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at);
           if (!up) pen.rotate(-Math.PI / 2);
           pen.fillText(text, 0, -type * 1.1);
           pen.restore();
@@ -361,7 +420,17 @@ export function ScrollFilm() {
       // The stage's contents sit at its top at first and settle into the
       // middle as the stage reaches the top of the screen.
       const slack = Math.max(0, (stage.offsetHeight - body.offsetHeight) / 2);
-      body.style.transform = `translate3d(0, ${(slack * smooth(rise)).toFixed(1)}px, 0)`;
+      const down = slack * smooth(rise);
+      body.style.transform = `translate3d(0, ${down.toFixed(1)}px, 0)`;
+      if (small) {
+        // A phone has height to spare above the film's frame, and the drawing takes it. Until the stage
+        // has come to rest, the top of that space is still off the stage.
+        if (Math.abs(slack - room) > 1) {
+          room = Math.round(slack);
+          el.style.setProperty("--room", `${room}px`);
+        }
+        hidden = Math.max(0, room - down);
+      }
       el.dataset.moved = y > 24 ? "true" : "false";
     };
 

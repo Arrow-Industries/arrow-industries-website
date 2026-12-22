@@ -108,6 +108,8 @@
 @keyframes sfilm-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(4px); } }
 @media (max-width: 700px) {
   .sfilm { --cap-h: 190px; }
+  /* A phone has height to spare above the film's frame: the drawing takes it, so the truck can be larger. */
+  .sfilm[data-scrub="on"] .sfilm-cad { top: calc(-1 * var(--room, 0px)); height: calc(100% + var(--room, 0px)); }
   .sfilm-words > div { grid-template-columns: 1fr; }
   .sfilm-words .big { font-size: 3.9rem; }
   .sfilm-note { justify-self: start; text-align: left; padding-bottom: 0; font-size: 16px; }
