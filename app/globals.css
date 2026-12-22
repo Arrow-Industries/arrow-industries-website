@@ -22,7 +22,8 @@
   --color-line-soft: rgb(19 20 22 / 0.12);
 
   --color-bone: #131416;
-  --color-mute: #6f6c66;
+  /* Small grey text. Dark enough to read at caption sizes (about 6:1 on paper). */
+  --color-mute: #5c5953;
 
   --color-accent: #d6141c;
   --color-accent-hover: #b80f16;
@@ -110,7 +111,7 @@
     color: var(--color-bone);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
-    line-height: 1.5;
+    line-height: 1.55;
   }
   h1,
   h2,
@@ -313,7 +314,7 @@
     align-items: center;
     gap: 10px;
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 0.71875rem;
+    font-size: 0.78125rem;
     line-height: 1.25rem;
     font-weight: 500;
     letter-spacing: 0.12em;
@@ -329,8 +330,8 @@
   }
   .label {
     display: block;
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 500;
     color: var(--color-mute);
   }
@@ -398,7 +399,7 @@
     transition: border-color 140ms ease, box-shadow 140ms ease;
   }
   .field::placeholder {
-    color: rgb(111 108 102 / 0.8);
+    color: #6f6c66;
   }
   .field:hover:not(:disabled):not(:focus) {
     border-color: rgb(19 20 22 / 0.4);
@@ -428,10 +429,59 @@
 
   .field-label {
     display: block;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.3125rem;
     font-weight: 600;
     color: var(--color-bone);
+  }
+  /* The line under a field: what to type, or why it is asked for. */
+  .field-hint {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #4a4844;
+  }
+  /* A field that can be left blank says so beside its label. */
+  .field-optional {
+    margin-left: 0.4375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-mute);
+  }
+  /* A numbered heading between the parts of a long form that sits in one card. */
+  .form-part {
+    padding-top: 1.375rem;
+    border-top: 1px solid var(--color-line-soft);
+  }
+  .form-part.first {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .form-part h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: var(--color-bone);
+  }
+  .form-part h3 small {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    color: var(--color-accent-text);
+  }
+  .form-part p {
+    margin-top: 0.5rem;
+    max-width: 60ch;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #4a4844;
   }
   /* A titled group of fields, one card per topic. */
   .form-section {
@@ -462,7 +512,7 @@
     font-family: var(--font-display);
     font-style: italic;
     font-weight: 800;
-    font-size: 1.75rem;
+    font-size: 1.625rem;
     line-height: 1;
     text-transform: uppercase;
     color: var(--color-bone);

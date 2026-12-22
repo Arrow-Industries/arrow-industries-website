@@ -29,7 +29,7 @@ export function RoadworthyBand() {
               }
               size="lg"
             >
-              {flags.roadworthyAvailable ? "Book an inspection" : "Roadworthy inspections"}
+              {flags.roadworthyAvailable ? "Book a roadworthy inspection" : "Roadworthy inspections"}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Button>
           </div>

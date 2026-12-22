@@ -48,6 +48,19 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
   const [fromConfigurator, setFromConfigurator] = useState(false);
   const [configuration, setConfiguration] = useState("");
 
+  // A link can open the form on one kind of enquiry: /request-a-quote?enquiry=repairs.
+  // Only these fixed words are read from the address, never free text.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("enquiry");
+    const named: Record<string, string> = {
+      repairs: "Repairs & Servicing",
+      roadworthy: "Roadworthy / LVT",
+      parts: "Parts & Components",
+      general: "General Enquiry",
+    };
+    if (wanted && named[wanted]) setEnquiry((current) => current || named[wanted]);
+  }, []);
+
   // Arriving from the configurator: carry the chosen build into the form.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("from") !== "configure") return;
@@ -469,7 +482,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
                       aria-hidden
                     />
                     <span className="truncate">{f.name}</span>
-                    <span className="shrink-0 text-xs text-mute">
+                    <span className="shrink-0 text-[0.8125rem] text-mute">
                       {formatBytes(f.size)}
                     </span>
                   </span>
@@ -487,7 +500,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
           )}
 
           {fileError && (
-            <p className="text-xs text-accent-text" role="alert">
+            <p className="text-[0.8125rem] text-accent-text" role="alert">
               {fileError}
             </p>
           )}
@@ -512,7 +525,7 @@ export function QuoteForm({ products }: { products: BuildCategory[] }) {
           Submit enquiry
           <ArrowRight className="h-4 w-4" aria-hidden />
         </SubmitButton>
-        <p className="text-xs text-mute">
+        <p className="text-[0.8125rem] text-mute">
           By submitting, you agree to be contacted about your enquiry. We
           don&rsquo;t share your details.
         </p>

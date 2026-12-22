@@ -191,7 +191,7 @@ export default function CareersPage() {
             </Action>
           </>
         }
-        photo={{ src: media.welding.src, alt: media.welding.alt, position: "50% 30%" }}
+        photo={{ ...media.welding, position: "50% 30%" }}
         facts={[
           ["Full-time", "Stable, ongoing work"],
           ["Mon–Fri", "7:00 AM – 4:00 PM"],

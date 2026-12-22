@@ -228,16 +228,14 @@ export default async function RoadworthyPage() {
           { id: "how", label: "How it works" },
           { id: "faq", label: "Questions" },
         ]}
-        cta={{ href: "#book", label: "Book an inspection" }}
+        cta={{ href: "#book", label: "Book a roadworthy" }}
       />
 
       <section className="p-hero">
         <div className="wrap">
           <Crumbs crumbs={crumbs} />
-          <p className="mlabel" style={{ marginTop: 30 }}>
-            VicRoads Licensed Vehicle Tester · EX 12409
-          </p>
-          <h1 className="long" style={{ marginTop: 18 }}>
+          <p className="mlabel p-label">VicRoads Licensed Vehicle Tester · EX 12409</p>
+          <h1 className="long labelled">
             Heavy vehicle &amp; trailer
             <br />
             roadworthy <span className="red">inspections.</span>
@@ -248,7 +246,7 @@ export default async function RoadworthyPage() {
               vehicles and trailers for owners and fleets across Victoria.
             </p>
             <div className="actions">
-              <Action href="#book">Book an inspection</Action>
+              <Action href="#book">Book a roadworthy inspection</Action>
               <Action href={site.phoneHref} tone="line" arrow={false}>
                 Call {site.phone}
               </Action>
@@ -338,6 +336,24 @@ export default async function RoadworthyPage() {
         </div>
       </section>
 
+      {/* A roadworthy and a repair are different jobs, started in different places. */}
+      <section className="sec flush">
+        <div className="wrap">
+          <div className="other reveal">
+            <div>
+              <p className="mlabel">Need something repaired instead?</p>
+              <p>
+                Repairs are a separate job. Tell us what is wrong and we inspect it and quote in writing before any
+                work starts.
+              </p>
+            </div>
+            <Action href="/repairs-servicing" tone="line">
+              Repairs &amp; servicing
+            </Action>
+          </div>
+        </div>
+      </section>
+
       <Pair
         id="faq"
         label="Inspection types"
@@ -357,7 +373,7 @@ export default async function RoadworthyPage() {
             Book your <span className="red">inspection.</span>
           </>
         }
-        primaryCta={{ label: "Book an inspection", href: "#book" }}
+        primaryCta={{ label: "Book a roadworthy inspection", href: "#book" }}
       />
     </>
   );

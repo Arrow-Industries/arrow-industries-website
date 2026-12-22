@@ -110,7 +110,7 @@ export default function Page() {
         facts: [
           ["2 / 3 axle", "Setups"],
           ["Tipping", "Bulk and quarry work"],
-          ["10–16 wks", "Typical build"],
+          ["10–16 weeks", "Typical build"],
           ["PBS", "Compatible builds"],
         ],
         points: {
@@ -127,7 +127,6 @@ export default function Page() {
             ["PBS", "Compatible builds where access permits apply."],
           ],
         },
-        next: { href: "/tipper-truck-bodies", name: "Tipper bodies" },
       }}
     />
   );

@@ -44,22 +44,11 @@ const faqs = [
   },
 ];
 
+// The tag on each is only what the photograph itself shows.
 const recentBuilds = [
-  {
-    src: media.dogWhite.src,
-    alt: media.dogWhite.alt,
-    title: "3-Axle Dog Trailer",
-  },
-  {
-    src: media.dogSide.src,
-    alt: media.dogSide.alt,
-    title: "4-Axle Dog Trailer",
-  },
-  {
-    src: media.truckAndDog.src,
-    alt: media.truckAndDog.alt,
-    title: "Truck & Dog Combination",
-  },
+  { ...media.dogWhite, title: "Dog trailer", tag: "3-axle" },
+  { ...media.dogSide, title: "Dog trailer", tag: "4-axle" },
+  { ...media.truckAndDog, title: "Truck and dog combination", tag: "Truck & dog" },
 ];
 
 const trailerType = {
@@ -117,9 +106,7 @@ export default function Page() {
           subtext:
             "Arrow Industries builds 3-axle and 4-axle dog trailers in Campbellfield, Melbourne, matched to your tipper, for civil and quarry fleets across Victoria.",
           capability: ["3-axle", "4-axle"],
-          image: media.truckAndDogDusk.src,
-          imageAlt: media.truckAndDogDusk.alt,
-          imagePosition: "62% 50%",
+          photo: media.truckAndDogDusk,
         },
         walk: dogWalk,
         recentBuilds,
@@ -130,7 +117,7 @@ export default function Page() {
         facts: [
           ["3 / 4 axle", "Configurations"],
           ["Matched", "To your tipper"],
-          ["8–14 wks", "Typical build"],
+          ["8–14 weeks", "Typical build"],
           ["PBS", "Compatible builds"],
         ],
         points: {
@@ -147,7 +134,6 @@ export default function Page() {
             ["Payload", "Suited to higher payload and civil work."],
           ],
         },
-        next: { href: "/semi-trailers", name: "Semi trailers" },
       }}
     />
   );

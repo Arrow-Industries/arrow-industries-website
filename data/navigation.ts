@@ -68,7 +68,7 @@ export const primaryNav: NavItem[] = [
     overview: "Roadworthy inspections",
     children: [
       {
-        label: "Book an inspection",
+        label: "Book a roadworthy inspection",
         href: "/licensed-vehicle-testing#book",
         description: "Pick a day and we'll confirm your time.",
       },

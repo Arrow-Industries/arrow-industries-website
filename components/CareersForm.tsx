@@ -491,7 +491,7 @@ export function CareersForm() {
           <p
             id="whyHire-counter"
             aria-live="polite"
-            className="text-right text-xs text-mute"
+            className="text-right text-[0.8125rem] text-mute"
           >
             {whyHireCount} / {WHY_HIRE_MAX} characters
           </p>
@@ -541,7 +541,7 @@ export function CareersForm() {
                         aria-hidden
                       />
                       <span className="truncate">{f.name}</span>
-                      <span className="shrink-0 text-xs text-mute">
+                      <span className="shrink-0 text-[0.8125rem] text-mute">
                         {formatBytes(f.size)}
                       </span>
                     </span>
@@ -559,7 +559,7 @@ export function CareersForm() {
             )}
 
             {fileError && (
-              <p className="text-xs text-accent-text" role="alert">
+              <p className="text-[0.8125rem] text-accent-text" role="alert">
                 {fileError}
               </p>
             )}
@@ -597,7 +597,7 @@ export function CareersForm() {
           Submit application
           <ArrowRight className="h-4 w-4" aria-hidden />
         </SubmitButton>
-        <p className="text-xs leading-relaxed text-mute">
+        <p className="text-[0.8125rem] leading-relaxed text-mute">
           By submitting, you agree to be contacted regarding current or future
           opportunities. Applications may be kept on file for future positions.
           We do not share your information with third parties.

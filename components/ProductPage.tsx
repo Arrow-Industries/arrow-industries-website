@@ -1,31 +1,41 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Action, Feat, Head, NextLink, PageOpen, Pair, Shots, type Crumb } from "@/components/Blocks";
+import { Action, Feat, Head, PageOpen, Pair, Shots, type Crumb, type Pic } from "@/components/Blocks";
 import { CTASection } from "@/components/CTASection";
 import { SectionBar } from "@/components/SectionBar";
 import type { FAQ } from "@/data/faqs";
+import { range, type RangeKey } from "@/data/range";
 
 export interface ProductPageProps {
+  /** Which product this is, so the page can point to the other two. */
+  product: RangeKey;
   crumbs: Crumb[];
   /** The page heading, in two lines. The second is set in red. */
   title: [string, string];
   sub: string;
-  photo?: { src: string; alt: string; position?: string };
+  photo?: Pic;
   /** Shown in place of a photograph until a real one exists. */
   typePanel?: ReactNode;
   facts: [string, string][];
   points: { label: string; heading: ReactNode; note: string; items: [string, string][]; xl?: boolean };
+  /** The kinds of work this product is built for. */
   tags?: string[];
   options: string[];
-  recent?: { src: string; alt: string; title: string; tag: string }[];
+  recent?: (Pic & { title: string; tag: string })[];
   setup: { heading: ReactNode; bullets: string[] };
   faqs: FAQ[];
-  next: { href: string; name: string };
   configureHref: string;
 }
 
-/** One layout for every product: a bold opening, a few facts, then the detail. */
+/**
+ * One layout for every product, in the order a buyer asks: what is it and does
+ * it fit my truck, how can it be set up, what can I add, has Arrow built one,
+ * and what do I do next. The next step is the same on every product: ask for a
+ * quote. Configuring a build first is offered beside it, never instead of it.
+ */
 export function ProductPage(p: ProductPageProps) {
   const hasBuilds = !!p.recent && p.recent.length > 0;
+  const others = range.filter((r) => r.key !== p.product);
   return (
     <>
       <SectionBar
@@ -36,7 +46,7 @@ export function ProductPage(p: ProductPageProps) {
           ...(hasBuilds ? [{ id: "builds", label: "Recent builds" }] : []),
           { id: "faq", label: "Questions" },
         ]}
-        cta={{ href: p.configureHref, label: "Configure your build" }}
+        cta={{ href: "/request-a-quote", label: "Request a quote" }}
       />
       <PageOpen
         crumbs={p.crumbs}
@@ -51,8 +61,8 @@ export function ProductPage(p: ProductPageProps) {
         actions={
           <>
             <Action href="/request-a-quote">Request a quote</Action>
-            <Action href="#options" tone="line" arrow={false}>
-              Build options
+            <Action href={p.configureHref} tone="line" arrow={false}>
+              Configure your build
             </Action>
           </>
         }
@@ -67,6 +77,16 @@ export function ProductPage(p: ProductPageProps) {
             {p.points.heading}
           </Head>
           <Feat items={p.points.items} xl={p.points.xl} />
+          {p.tags && (
+            <div className="suits reveal">
+              <p className="mlabel">Built for</p>
+              <ul className="tags">
+                {p.tags.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
@@ -79,14 +99,15 @@ export function ProductPage(p: ProductPageProps) {
               <br />
               your <span className="red">way.</span>
             </h2>
-            <p>Drawings signed off before steel is cut.</p>
-            {p.tags && (
-              <div className="tags">
-                {p.tags.map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </div>
-            )}
+            <p>
+              Choose what the job needs. We confirm the specification with you, and drawings are signed off before
+              steel is cut.
+            </p>
+            <p className="spec-link">
+              <Link href={p.configureHref}>
+                Try the options in the configurator <span aria-hidden>→</span>
+              </Link>
+            </p>
           </div>
           <ul className="list2 reveal">
             {p.options.map((o) => (
@@ -116,9 +137,29 @@ export function ProductPage(p: ProductPageProps) {
 
       <Pair id="faq" label="The complete setup" heading={p.setup.heading} bullets={p.setup.bullets} faqs={p.faqs} />
 
-      <section style={{ paddingBottom: "var(--pad)" }}>
+      <section className="sec flush">
         <div className="wrap">
-          <NextLink href={p.next.href} name={p.next.name} />
+          <Head label="The rest of the range">
+            Also <span className="red">built here.</span>
+          </Head>
+          <div className="rows">
+            {others.map((o) => (
+              <Link key={o.key} className="semi reveal" href={o.href}>
+                <div>
+                  <b>{o.title}</b>
+                  <span className="note">
+                    {o.rows[1][1]}. Typical build {o.rows[3][1]}.
+                  </span>
+                </div>
+                <span className="btn btn-line">
+                  View{" "}
+                  <span className="arrow" aria-hidden>
+                    →
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

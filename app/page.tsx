@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Acc, Action, Facts, Head, NextLink, Split, Steps } from "@/components/Blocks";
+import { Acc, Action, Facts, Head, Shots, Split, Steps } from "@/components/Blocks";
 import { JsonLd } from "@/components/JsonLd";
+import { RangeCards } from "@/components/RangeCards";
 import { ScrollFilm } from "@/components/ScrollFilm";
 import { CTASection } from "@/components/CTASection";
 import { media } from "@/data/media";
@@ -19,25 +20,11 @@ import { faqPageSchema } from "@/lib/schema";
 // keep using Metadata.alternates.canonical (no trailing slash, matches
 // their URL) as normal.
 
-const range = [
-  {
-    href: "/tipper-truck-bodies",
-    photo: media.tipperGraphite,
-    title: "Tipper bodies",
-    line: "For any make or model.",
-  },
-  {
-    href: "/dog-trailers",
-    photo: media.dogSide,
-    title: "Dog trailers",
-    line: "3-axle and 4-axle, matched to your tipper.",
-  },
-  {
-    href: "/dog-trailers",
-    photo: media.truckAndDogDusk,
-    title: "Truck & dog sets",
-    line: "Built together as one combination.",
-  },
+// Finished work, shown early. The tag on each is only what the photograph itself shows.
+const recent = [
+  { ...media.truckAndDogDusk, title: "Truck and dog combination", tag: "Scania" },
+  { ...media.mercedes, title: "Tipper body", tag: "Mercedes-Benz" },
+  { ...media.dogWhite, title: "Dog trailer", tag: "3-axle" },
 ];
 
 // A quiet row, so only the partners with a clean mark are shown.
@@ -52,6 +39,12 @@ export default function HomePage() {
       <link rel="canonical" href={`${site.url}/`} />
       <JsonLd data={faqPageSchema(faqs)} />
 
+      {/*
+        The opening says what Arrow is, gives the two next steps and the proof,
+        all before any animation. The build film follows as its own moment, and
+        can be skipped: "See the range" and the link on the film both go
+        straight past it.
+      */}
       <section className="hero">
         <div className="wrap">
           <div className="hero-grid">
@@ -76,10 +69,6 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        </div>
-        {/* The build goes together as the page is scrolled. Nothing is ever cropped. */}
-        <ScrollFilm />
-        <div className="wrap">
           <Facts
             items={[
               ["25+", "Years’ experience"],
@@ -89,38 +78,20 @@ export default function HomePage() {
             ]}
           />
         </div>
+        {/* The build goes together as the page is scrolled. Nothing is ever cropped. */}
+        <ScrollFilm skipTo="#range" skipLabel="Skip to the range" />
       </section>
 
       <section className="sec" id="range">
         <div className="wrap">
-          <Head
-            label="The range"
-            note="Built to the chassis, the load and the work."
-          >
+          <Head label="The range" note="Built in our Campbellfield workshop, to the chassis, the load and the work.">
             What we <span className="red">build.</span>
           </Head>
-          <div className="range">
-            {range.map((r) => (
-              <Link key={r.title} className="rcard reveal" href={r.href}>
-                <div className="ph">
-                  <Image src={r.photo.src} alt={r.photo.alt} width={1440} height={1080} sizes="(min-width: 860px) 33vw, 100vw" />
-                </div>
-                <div className="txt">
-                  <div>
-                    <h3>{r.title}</h3>
-                    <p>{r.line}</p>
-                  </div>
-                  <span className="go" aria-hidden>
-                    →
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <Link className="semi reveal" href="/semi-trailers">
+          <RangeCards rows={3} />
+          <Link className="semi reveal" href="/dog-trailers">
             <div>
-              <b>Semi tipper trailers</b>
-              <span className="note">2-axle and 3-axle, behind your prime mover.</span>
+              <b>Truck &amp; dog sets</b>
+              <span className="note">A tipper and its dog trailer, built together as one combination.</span>
             </div>
             <span className="btn btn-line">
               View <span className="arrow" aria-hidden>→</span>
@@ -129,9 +100,25 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="sec flush" id="builds">
+        <div className="wrap">
+          <Head
+            label="Recent builds"
+            action={
+              <Action href="/builds" tone="line">
+                See all builds
+              </Action>
+            }
+          >
+            Off the <span className="red">floor.</span>
+          </Head>
+          <Shots items={recent} />
+        </div>
+      </section>
+
       <section className="sec ruled">
         <div className="wrap">
-          <Head label="How we build" note="One workshop, start to finish.">
+          <Head label="How we build" note="One workshop, start to finish: built, painted and inspected in-house.">
             Steel to <span className="red">site.</span>
           </Head>
           <Steps
@@ -146,34 +133,43 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="sec flush">
-        <div className="wrap service">
-          <div className="svc dark reveal" id="roadworthy">
-            <p className="mlabel">VicRoads LVT · EX 12409</p>
-            <h3>
-              Roadworthy
-              <br />
-              on site.
-            </h3>
-            <p>Heavy vehicle and trailer inspections at our Campbellfield workshop.</p>
-            <div className="meta">
-              <span>60–120 minutes</span>
-              <Action href="/licensed-vehicle-testing">Book an inspection</Action>
+      {/* Two different jobs, kept apart: an inspection is booked; a repair starts with an enquiry. */}
+      <section className="sec flush" id="services">
+        <div className="wrap">
+          <Head
+            label="Workshop services"
+            note="Two different jobs. A roadworthy inspection is booked online for a day. A repair starts with an enquiry and a written quote."
+          >
+            Inspect or <span className="red">repair.</span>
+          </Head>
+          <div className="service">
+            <div className="svc dark reveal" id="roadworthy">
+              <p className="mlabel">VicRoads LVT · EX 12409</p>
+              <h3>
+                Roadworthy
+                <br />
+                on site.
+              </h3>
+              <p>Heavy vehicle and trailer inspections at our Campbellfield workshop, by appointment.</p>
+              <div className="meta">
+                <span>60–120 minutes</span>
+                <Action href="/licensed-vehicle-testing">Book a roadworthy</Action>
+              </div>
             </div>
-          </div>
-          <div className="svc reveal" id="repairs">
-            <p className="mlabel">Repairs &amp; servicing</p>
-            <h3>
-              Fixed by the people
-              <br />
-              who <span className="red">build them.</span>
-            </h3>
-            <p>Tipper bodies and trailers of any make, repaired and maintained.</p>
-            <div className="meta">
-              <span>Any make</span>
-              <Action href="/repairs-servicing" tone="ink">
-                Repairs &amp; servicing
-              </Action>
+            <div className="svc reveal" id="repairs">
+              <p className="mlabel">Repairs &amp; servicing</p>
+              <h3>
+                Fixed by the people
+                <br />
+                who <span className="red">build them.</span>
+              </h3>
+              <p>Tipper bodies and trailers of any make, repaired and maintained. Quoted in writing before work starts.</p>
+              <div className="meta">
+                <span>Any make</span>
+                <Action href="/repairs-servicing" tone="ink">
+                  Repairs &amp; servicing
+                </Action>
+              </div>
             </div>
           </div>
         </div>
@@ -181,8 +177,7 @@ export default function HomePage() {
 
       <section className="sec flush">
         <div className="wrap">
-          <NextLink href="/builds" label="Our work" name="Off the floor" />
-          <div className="logos reveal" style={{ borderTop: 0 }}>
+          <div className="logos reveal">
             <p className="mlabel">Component partners</p>
             {logos.map((p) => (
               <Image key={p.name} src={p.logo as string} alt={p.name} width={160} height={56} />

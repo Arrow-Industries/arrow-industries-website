@@ -9,7 +9,7 @@ export interface TruckPart {
 }
 
 export interface TruckWalk {
-  photo: Photo;
+  photo: Pick<Photo, "src" | "alt">;
   width: number;
   height: number;
   parts: TruckPart[];

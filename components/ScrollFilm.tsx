@@ -132,7 +132,14 @@ function unpack(buf: ArrayBuffer): Chunk[] {
   }));
 }
 
-export function ScrollFilm() {
+export function ScrollFilm({
+  skipTo,
+  skipLabel = "Skip",
+}: {
+  /** Where the link on the film goes, so nobody has to scroll through it: an id on the page. */
+  skipTo?: string;
+  skipLabel?: string;
+} = {}) {
   const track = useRef<HTMLDivElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const group = useRef<HTMLDivElement>(null);
@@ -512,6 +519,11 @@ export function ScrollFilm() {
         <style>{`.sfilm{--turn:1}.sfilm-cad{display:none}.sfilm-still{display:block}.sfilm-pin{position:static;height:auto}.sfilm [data-step="built"]{opacity:1;transform:none}.sfilm [data-step="truck"]{opacity:0}`}</style>
       </noscript>
       <div className="sfilm-pin" ref={pin}>
+        {skipTo && (
+          <a className="sfilm-skip" href={skipTo}>
+            {skipLabel} <span aria-hidden>↓</span>
+          </a>
+        )}
         <div className="sfilm-group" ref={group}>
           <div className="sfilm-screen">
             <canvas

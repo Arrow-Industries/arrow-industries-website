@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { JsonLd } from "@/components/JsonLd";
+import type { Pic } from "@/components/Blocks";
 import { ProductPage } from "@/components/ProductPage";
 import type { TruckWalk } from "@/data/truck-parts";
 import type { Service } from "@/data/services";
@@ -7,11 +8,8 @@ import type { ServiceContent } from "@/data/serviceContent";
 import type { FAQ } from "@/data/faqs";
 import { breadcrumbSchema, faqPageSchema, serviceSchema } from "@/lib/schema";
 
-export interface TrailerRecentBuild {
-  src: string;
-  alt: string;
-  title: string;
-}
+/** A photograph of a finished build, with its caption and a short tag the photo itself shows. */
+export type TrailerRecentBuild = Pic & { title: string; tag: string };
 
 export interface TrailerTypeBlock {
   label: string;
@@ -28,9 +26,7 @@ export interface TrailerPageConfig {
     subtext: string;
     capability: string[];
     /** Leave out to show the type panel until a real photo exists. */
-    image?: string;
-    imageAlt?: string;
-    imagePosition?: string;
+    photo?: Pic;
   };
   /** Tappable points on a real photo of this product. */
   walk?: TruckWalk;
@@ -45,7 +41,6 @@ export interface TrailerPageConfig {
   facts: [string, string][];
   /** The four short points under the facts. */
   points: { heading: ReactNode; note: string; items: [string, string][] };
-  next: { href: string; name: string };
 }
 
 export function TrailerPageTemplate({ config }: { config: TrailerPageConfig }) {
@@ -80,12 +75,13 @@ export function TrailerPageTemplate({ config }: { config: TrailerPageConfig }) {
     <>
       <JsonLd data={[serviceSchema(service, schemaContent, { name: hero.badge }), faqPageSchema(faqs), breadcrumbSchema(crumbs)]} />
       <ProductPage
+        product={product}
         crumbs={crumbs}
         title={[first, `${rest.join(" ").toLowerCase()}.`]}
         sub={hero.subtext}
-        photo={hero.image ? { src: hero.image, alt: hero.imageAlt ?? "", position: hero.imagePosition } : undefined}
+        photo={hero.photo}
         typePanel={
-          hero.image ? undefined : (
+          hero.photo ? undefined : (
             <>
               Semi.
               <br />
@@ -96,10 +92,9 @@ export function TrailerPageTemplate({ config }: { config: TrailerPageConfig }) {
         facts={config.facts}
         points={{ label: hero.badge, ...config.points }}
         options={features}
-        recent={recentBuilds.map((b) => ({ ...b, tag: product === "dog" ? "Dog" : "Semi" }))}
+        recent={recentBuilds}
         setup={{ heading: completeSetup.heading, bullets: completeSetup.bullets }}
         faqs={faqs}
-        next={config.next}
         configureHref={`/configure?product=${product}`}
       />
     </>

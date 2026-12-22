@@ -136,7 +136,7 @@ export function Field({
             *
           </span>
         ) : (
-          optional !== false && <span className="ml-1.5 text-xs font-normal text-mute">optional</span>
+          optional !== false && <span className="field-optional">optional</span>
         )}
       </label>
       {control}
@@ -146,7 +146,7 @@ export function Field({
         </p>
       )}
       {hint && (
-        <p id={hintId} className="text-xs text-mute">
+        <p id={hintId} className="field-hint">
           {hint}
         </p>
       )}

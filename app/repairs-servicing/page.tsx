@@ -31,7 +31,9 @@ export const metadata: Metadata = pageMetadata({
   path: `/${SLUG}`,
 });
 
+// Square's booking page, where a repair visit is booked. The link itself is not ours to change.
 const bookingUrl = site.booking.roadworthy;
+const enquiryUrl = "/request-a-quote?enquiry=repairs";
 
 const crumbs = [
   { label: "Home", href: "/" },
@@ -156,7 +158,7 @@ export default function RepairsPage() {
           { id: "services", label: "Service options" },
           { id: "faq", label: "Questions" },
         ]}
-        cta={{ href: bookingUrl, label: "Book an inspection" }}
+        cta={{ href: enquiryUrl, label: "Send a repair enquiry" }}
       />
 
       <PageOpen
@@ -172,13 +174,13 @@ export default function RepairsPage() {
         sub="Arrow Industries repairs, rebuilds and maintains tipper bodies, trailers and heavy vehicle components at its workshop in Campbellfield, Melbourne, for operators across Victoria."
         actions={
           <>
-            <Action href={bookingUrl}>Book an inspection</Action>
-            <Action href={site.phoneHref} tone="line" arrow={false}>
-              Call {site.phone}
+            <Action href={enquiryUrl}>Send a repair enquiry</Action>
+            <Action href={bookingUrl} tone="line" arrow={false}>
+              Book a repair visit
             </Action>
           </>
         }
-        photo={{ src: media.workshop.src, alt: media.workshop.alt, position: "50% 42%" }}
+        photo={media.workshop}
         facts={[
           ["Any make", "Tippers, dogs and semis"],
           ["In writing", "Quote before work starts"],
@@ -221,6 +223,24 @@ export default function RepairsPage() {
         <Acc openFirst items={repairOptions.map((o) => ({ q: o.title, a: o.body }))} />
       </Split>
 
+      {/* A repair and a roadworthy are different jobs, booked in different places. */}
+      <section className="sec flush">
+        <div className="wrap">
+          <div className="other reveal">
+            <div>
+              <p className="mlabel">Need a roadworthy certificate instead?</p>
+              <p>
+                A roadworthy inspection is a separate job with its own booking form. It is done by our licensed
+                vehicle tester and takes 60–120 minutes.
+              </p>
+            </div>
+            <Action href="/licensed-vehicle-testing#book" tone="line">
+              Book a roadworthy inspection
+            </Action>
+          </div>
+        </div>
+      </section>
+
       <Pair
         id="faq"
         label="Why Arrow"
@@ -240,7 +260,8 @@ export default function RepairsPage() {
             Need a tipper or trailer <span className="red">repaired?</span>
           </>
         }
-        primaryCta={{ label: "Book an inspection", href: bookingUrl }}
+        primaryCta={{ label: "Send a repair enquiry", href: enquiryUrl }}
+        secondaryCta={{ label: "Book a repair visit", href: bookingUrl }}
       />
     </>
   );

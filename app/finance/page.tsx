@@ -195,7 +195,7 @@ export default function FinancePage() {
             </Action>
           </>
         }
-        photo={{ src: media.scaniaGraphite.src, alt: media.scaniaGraphite.alt, position: "62% 50%" }}
+        photo={{ ...media.scaniaGraphite, position: "62% 50%" }}
         facts={[
           ["Since 1999", "Linx in asset finance"],
           ["50+", "Lenders on the panel"],

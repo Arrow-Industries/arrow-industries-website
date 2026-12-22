@@ -44,7 +44,7 @@ function Choice({
     <div className="flex min-w-0 flex-col gap-2">
       <label htmlFor={id} className="field-label">
         {label}
-        <span className="ml-1.5 text-xs font-normal text-mute">optional</span>
+        <span className="field-optional">optional</span>
       </label>
       <div className="relative">
         <select

@@ -172,7 +172,7 @@ export default function AboutPage() {
             See our work
           </Action>
         }
-        photo={{ src: media.truckAndDogDusk.src, alt: media.truckAndDogDusk.alt, position: "70% 55%" }}
+        photo={{ ...media.truckAndDogDusk, position: "70% 55%" }}
         facts={stats.map((s) => [s.value, s.label] as [string, string])}
       />
 
@@ -262,8 +262,7 @@ export default function AboutPage() {
           </Head>
           <Shots
             items={workshop.map((w, n) => ({
-              src: w.photo.src,
-              alt: w.photo.alt,
+              ...w.photo,
               title: w.title,
               tag: String(n + 1).padStart(2, "0"),
             }))}

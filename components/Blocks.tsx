@@ -16,6 +16,36 @@ export interface Crumb {
 
 const isExternal = (href: string) => /^(https?:|tel:|mailto:)/.test(href);
 
+/** A photograph as the pages use it: where it comes from, what it shows, and how to crop it. */
+export interface Pic {
+  src: string;
+  alt: string;
+  /** A tiny soft preview shown while the photograph loads. */
+  blur?: string;
+  /** Which part to keep when the frame crops the photograph. */
+  position?: string;
+}
+
+/**
+ * Every photograph on the site goes through here, so they all load the same
+ * way: a soft preview of the photo holds its place until the real one arrives.
+ */
+export function Photo({ pic, sizes, priority }: { pic: Pic; sizes: string; priority?: boolean }) {
+  return (
+    <Image
+      src={pic.src}
+      alt={pic.alt}
+      width={1440}
+      height={1080}
+      sizes={sizes}
+      priority={priority}
+      placeholder={pic.blur ? "blur" : "empty"}
+      blurDataURL={pic.blur}
+      style={pic.position ? { objectPosition: pic.position } : undefined}
+    />
+  );
+}
+
 /** A pill link. `tone` picks the colour; an arrow follows the label by default. */
 export function Action({
   href,
@@ -86,9 +116,14 @@ export function Facts({ items }: { items: [string, string][] }) {
   );
 }
 
-/** The opening of an inner page: one bold line, one sentence, one photograph. */
+/**
+ * The opening of an inner page. With a photograph, the heading, the sentence
+ * and the next step sit beside it, so the product is seen at once and whole.
+ * Without one, the heading runs the full width with the sentence under it.
+ */
 export function PageOpen({
   crumbs,
+  label,
   title,
   long,
   sub,
@@ -98,42 +133,53 @@ export function PageOpen({
   facts,
 }: {
   crumbs: Crumb[];
+  /** A small line above the heading, such as a licence number. */
+  label?: ReactNode;
   title: ReactNode;
   long?: boolean;
   sub?: ReactNode;
   actions?: ReactNode;
-  photo?: { src: string; alt: string; position?: string };
+  photo?: Pic;
   typePanel?: ReactNode;
   facts?: [string, string][];
 }) {
+  const split = !!photo || !!typePanel;
   return (
     <section className="p-hero">
       <div className="wrap">
         <Crumbs crumbs={crumbs} />
-        <h1 className={cn(long && "long")}>{title}</h1>
-        {(sub || actions) && (
-          <div className="row">
-            {sub && <p>{sub}</p>}
-            {actions && <div className="actions">{actions}</div>}
+        {split ? (
+          <div className="p-open">
+            <div className="p-open-text">
+              {label && <p className="mlabel">{label}</p>}
+              <h1 className={cn(long && "long")}>{title}</h1>
+              {sub && <p className="p-lead">{sub}</p>}
+              {actions && <div className="actions">{actions}</div>}
+            </div>
+            {photo && (
+              <div className="p-photo">
+                <Photo pic={photo} priority sizes="(min-width: 960px) 52vw, 100vw" />
+              </div>
+            )}
+            {typePanel && (
+              <div className="p-photo p-type" aria-hidden>
+                <span>{typePanel}</span>
+              </div>
+            )}
           </div>
-        )}
-        {photo && (
-          <div className="p-photo">
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              width={1440}
-              height={1080}
-              priority
-              sizes="(min-width: 1400px) 1340px, 100vw"
-              style={{ objectPosition: photo.position }}
-            />
-          </div>
-        )}
-        {typePanel && (
-          <div className="p-photo p-type" aria-hidden>
-            <span>{typePanel}</span>
-          </div>
+        ) : (
+          <>
+            {label && (
+              <p className="mlabel p-label">{label}</p>
+            )}
+            <h1 className={cn(long && "long", !!label && "labelled")}>{title}</h1>
+            {(sub || actions) && (
+              <div className="row">
+                {sub && <p>{sub}</p>}
+                {actions && <div className="actions">{actions}</div>}
+              </div>
+            )}
+          </>
         )}
         {facts && <Facts items={facts} />}
       </div>
@@ -294,11 +340,16 @@ export function Pair({
   );
 }
 
+/**
+ * A row of photographs, all cropped to one shape and captioned one way: what
+ * it is in plain words, and a short tag. The tag is only ever something the
+ * photograph itself shows, such as the make of the truck.
+ */
 export function Shots({
   items,
   className = "recent",
 }: {
-  items: { src: string; alt: string; title: string; tag: string; wide?: boolean }[];
+  items: (Pic & { title: string; tag: string; wide?: boolean })[];
   className?: string;
 }) {
   return (
@@ -306,7 +357,7 @@ export function Shots({
       {items.map((s) => (
         <figure key={s.src + s.title} className={cn("shot reveal", s.wide && "wide")}>
           <div className="ph">
-            <Image src={s.src} alt={s.alt} width={1440} height={1080} sizes="(min-width: 860px) 45vw, 100vw" />
+            <Photo pic={s} sizes="(min-width: 860px) 45vw, 100vw" />
           </div>
           <figcaption>
             {s.title}
@@ -315,6 +366,23 @@ export function Shots({
         </figure>
       ))}
     </div>
+  );
+}
+
+/**
+ * The short facts a buyer compares products on. Each row is a plain label and
+ * its answer; only figures the product pages already state go in here.
+ */
+export function SpecList({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="speclist">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

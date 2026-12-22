@@ -132,9 +132,9 @@ const chassisConfigs = [
 ];
 
 const recentBuilds = [
-  { src: media.tipperGraphite.src, alt: media.tipperGraphite.alt, title: "Graphite tipper body" },
-  { src: media.scania.src, alt: media.scania.alt, title: "Scania tipper body" },
-  { src: media.sitrak.src, alt: media.sitrak.alt, title: "SITRAK tipper body" },
+  { ...media.tipperGraphite, title: "Graphite tipper body" },
+  { ...media.scania, title: "Scania tipper body" },
+  { ...media.sitrak, title: "SITRAK tipper body" },
 ];
 
 const chassisChoices = [
@@ -264,14 +264,15 @@ export default function Page() {
       />
 
       <ProductPage
+        product="tipper"
         crumbs={crumbs}
         title={["Tipper", "bodies."]}
         sub="Arrow Industries builds tipper bodies in Campbellfield, Melbourne, for any make or model of truck, for civil, quarry, demolition, construction and fleet operators across Victoria."
-        photo={{ src: media.tipperGraphite.src, alt: media.tipperGraphite.alt }}
+        photo={media.tipperGraphite}
         facts={[
           ["Any", "Make or model of truck"],
           ["4x2–10x4", "Chassis configurations"],
-          ["6–12 wks", "Typical build"],
+          ["6–12 weeks", "Typical build"],
           ["2-pack", "Any colour code"],
         ]}
         points={{
@@ -288,9 +289,10 @@ export default function Page() {
         tags={applications}
         options={buildOptions.map((o) => o.replace(" (manual or electric)", ", manual or electric"))}
         recent={[
-          { src: media.scania.src, alt: media.scania.alt, title: "Scania tipper body", tag: "Tipper" },
-          { src: media.sitrak.src, alt: media.sitrak.alt, title: "SITRAK tipper body", tag: "Tipper" },
-          { src: media.tipperWhite.src, alt: media.tipperWhite.alt, title: "Tipper body on its hoist", tag: "Tipper" },
+          // The tag on each is only what the photograph itself shows.
+          { ...media.scania, title: "Tipper body", tag: "Scania" },
+          { ...media.sitrak, title: "Tipper body", tag: "SITRAK" },
+          { ...media.tipperWhite, title: "Tipper body on its hoist", tag: "Raised" },
         ]}
         setup={{
           heading: (
@@ -301,7 +303,6 @@ export default function Page() {
           bullets: completeSetup.features,
         }}
         faqs={faqs}
-        next={{ href: "/dog-trailers", name: "Dog trailers" }}
         configureHref="/configure?product=tipper"
       />
     </>

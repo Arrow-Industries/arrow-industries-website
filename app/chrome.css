@@ -35,7 +35,7 @@
 /* The section you are in carries a short red stroke, cut on the same slant as the lettering. */
 .bar-link::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; background: var(--red); transform: skewX(-24deg) scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out); }
 .bar-link[data-current="true"]::after { transform: skewX(-24deg) scaleX(1); }
-.bar-out { font-size: 12px; color: var(--stone); }
+.bar-out { font-size: 12.5px; color: var(--stone); }
 .bar-glide { position: absolute; z-index: 1; left: 0; top: calc((var(--bar-h) - 36px) / 2); height: 36px; border-radius: 999px; background: rgb(19 20 22 / .065); opacity: 0; pointer-events: none; transition: opacity .25s, transform .4s var(--ease-spring), width .4s var(--ease-spring); }
 .bar-glide[data-on="true"] { opacity: 1; }
 .bar-end { display: flex; align-items: center; gap: 6px; }
@@ -86,7 +86,7 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .fly-card:hover .ph img { transform: scale(1.05); }
 .fly-card .t { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
 .fly-card b { display: block; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.9rem; line-height: 1; transition: color .2s; }
-.fly-card small { display: block; margin-top: 6px; font-size: 14px; color: var(--stone); }
+.fly-card small { display: block; margin-top: 6px; font-size: 15px; color: var(--stone); }
 .fly-card:hover b, .fly-card[aria-current] b { color: var(--red); }
 .fly-card .go { width: 34px; height: 34px; font-size: 14px; }
 .fly-card:hover .go { background: var(--red); transform: translateX(3px); }
@@ -99,7 +99,7 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .fly-cols a { display: block; padding: 18px 0 4px; }
 .fly-cols b { display: flex; align-items: baseline; gap: 10px; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.7rem; line-height: 1; transition: color .2s; }
 .fly-cols b span { font: 500 15px/1 var(--body); opacity: 0; transform: translateX(-6px); }
-.fly-cols small { display: block; margin-top: 8px; font-size: 14px; color: var(--stone); max-width: 26ch; }
+.fly-cols small { display: block; margin-top: 8px; font-size: 15px; line-height: 1.4; color: var(--stone); max-width: 28ch; }
 .fly-cols a:hover b, .fly-cols a[aria-current] b { color: var(--red); }
 .fly-cols a:hover b span { opacity: 1; transform: none; color: var(--red); }
 
@@ -149,10 +149,10 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .subbar .wrap { display: flex; align-items: center; gap: 28px; height: 50px; }
 .subbar-title { margin-right: auto; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.5rem; line-height: 1; }
 .subbar ul { position: relative; display: flex; gap: 26px; height: 100%; }
-.subbar li a { display: flex; align-items: center; height: 100%; font-size: 14px; font-weight: 500; color: var(--stone); white-space: nowrap; transition: color .25s; }
+.subbar li a { display: flex; align-items: center; height: 100%; font-size: 15px; font-weight: 500; color: var(--stone); white-space: nowrap; transition: color .25s; }
 .subbar li a:hover, .subbar li a[aria-current] { color: var(--ink); }
 .subbar-mark { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--red); opacity: 0; transition: transform .45s var(--ease-spring), width .45s var(--ease-spring), opacity .25s; }
-.subbar .btn { padding: 8px 16px; font-size: 13.5px; }
+.subbar .btn { padding: 9px 17px; font-size: 14.5px; }
 @media (min-width: 860px) {
   .subbar { display: block; }
   html:has(.subbar) { scroll-padding-top: 8.25rem; }
@@ -166,7 +166,7 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 .legal-nav a[aria-current]::before { transform: scale(1); }
 
 /* ---------- The range page ---------- */
-.rcard .rcard-title { font-size: 2.3rem; }
+.rcard .rcard-title { font-size: 2rem; }
 .rows .semi:first-child { margin-top: 0; }
 .rows .semi { margin-top: 12px; }
 
@@ -190,7 +190,7 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
 /* The page behind is dimmed, not frosted: the glass is kept for the bars. */
 .palette-scrim { background: rgb(19 20 22 / .38); animation: fade .25s ease-out both; }
 .palette { transform-origin: top center; border-radius: 14px; background: rgb(251 250 247 / .92); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: 0 0 0 1px rgb(19 20 22 / .1), 0 40px 80px -24px rgb(19 20 22 / .45); animation: palette-in .38s var(--ease-spring) both; }
-.palette-group { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--stone); }
+.palette-group { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--stone); }
 .palette-option { border-radius: 8px; transition: background-color .12s, color .12s; }
 .palette .kbd { border-radius: 5px; }
 }
@@ -205,28 +205,28 @@ a.fly-head:hover b { opacity: 1; transform: none; color: var(--red); }
   to { opacity: 1; transform: none; }
 }
 @keyframes rise {
-  from { opacity: 0; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
 
 /* How things arrive. Outside the layers so nothing else overrides it. */
 @media (prefers-reduced-motion: no-preference) {
   /* The opening of every page comes up in order: label, heading, the rest. */
-  .p-hero .wrap > *,
+  .p-hero .wrap > :not(.p-open),
+  .p-open-text > *,
+  .p-open > .p-photo,
   .hero-grid > div > *,
-  .hero .film,
   .hero .facts {
-    animation: rise .95s var(--ease-out) both;
+    animation: rise .7s var(--ease-out) both;
   }
-  .p-hero .wrap > :nth-child(2), .hero-grid > div:first-child > :nth-child(2) { animation-delay: 70ms; }
-  .p-hero .wrap > :nth-child(3), .hero-grid > .hero-side > :nth-child(1) { animation-delay: 150ms; }
-  .p-hero .wrap > :nth-child(4), .hero-grid > .hero-side > :nth-child(2) { animation-delay: 220ms; }
-  .p-hero .wrap > :nth-child(n + 5), .hero .film { animation-delay: 300ms; }
-  .hero .facts { animation-delay: 380ms; }
+  .p-hero .wrap > :nth-child(2), .p-open-text > :nth-child(1), .hero-grid > div:first-child > :nth-child(2) { animation-delay: 60ms; }
+  .p-hero .wrap > :nth-child(3), .p-open-text > :nth-child(2), .hero-grid > .hero-side > :nth-child(1) { animation-delay: 120ms; }
+  .p-hero .wrap > :nth-child(4), .p-open-text > :nth-child(n + 3), .p-open > .p-photo, .hero-grid > .hero-side > :nth-child(2) { animation-delay: 180ms; }
+  .p-hero .wrap > :nth-child(n + 5), .hero .facts { animation-delay: 240ms; }
 
   /* Further down, sections settle in as they are reached. */
   [data-reveal="pending"] { opacity: 0; }
-  [data-reveal="in"] { animation: rise .95s var(--ease-out) var(--d, 0ms) both; }
+  [data-reveal="in"] { animation: rise .7s var(--ease-out) var(--d, 0ms) both; }
 }
 @media print {
   [data-reveal] { opacity: 1 !important; animation: none !important; }

@@ -9,6 +9,7 @@ import type { BuildConfig, BuildGroup, BuildOption } from "@/lib/build-options";
 import { buildVisual, productOf, type Pick } from "@/lib/build-visual";
 import { money, withGst, lengthMetres, pctOfBuild, readGuide, type PriceGuide } from "@/lib/price-guide";
 import { SuccessTick } from "@/components/FormParts";
+import { site } from "@/data/site";
 import { cn } from "@/lib/utils";
 
 /** Handed to the quote form, which reads it once on arrival. */
@@ -243,6 +244,9 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
   const [openStep, setOpenStep] = useState<string | null>("start");
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState("");
+  // Anything the customer is unsure about. It goes to Arrow in the written
+  // summary only, never into the build the dashboard reads.
+  const [unsure, setUnsure] = useState("");
   /** Sending changes on a quote: idle, sending, sent, or the error to show. */
   const [sendState, setSendState] = useState<string>("idle");
   /** The studio look. The plain line drawing is still there at ?look=line. */
@@ -564,6 +568,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
     reference.trim() ? `Your reference: ${reference.trim()}` : "",
     pricing ? `Price guide shown: ${money(pricing.inc)} inc GST (${money(pricing.ex)} ex GST)` : "",
     ...sheet.flatMap((s) => ["", s.section.title, ...s.rows.map((r) => `- ${r.group.name}: ${r.values.join(", ")}`)]),
+    ...(unsure.trim() ? ["", "Not sure about / to discuss", unsure.trim()] : []),
   ]
     .filter((line, i, all) => line !== "" || (i > 0 && all[i - 1] !== ""))
     .join("\n");
@@ -674,12 +679,94 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
   const variants = model && model !== OTHER ? variantsFor(make, model) : [];
   const needsTyping = make === OTHER || model === OTHER;
 
-  const toggle = (id: string) => setOpenStep((current) => (current === id ? null : id));
+  /**
+   * Opens a step and brings its heading to the top of the free space, clear of
+   * whatever is pinned there: the truck drawing on a phone, the top bar on a
+   * desktop. Without this the page stays where it was while the step above
+   * folds shut, and the newly opened step ends up partly off the top.
+   */
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const stepOrder = useRef<string[]>([]);
+  const jump = useRef<string | null>(null);
+  const goTo = (id: string | null) => {
+    jump.current = id;
+    setOpenStep(id);
+  };
+  const toggle = (id: string) => goTo(openStep === id ? null : id);
+
+  useEffect(() => {
+    const id = jump.current;
+    jump.current = null;
+    const steps = stepsRef.current;
+    if (!id || id !== openStep || !steps) return;
+    const step = steps.querySelectorAll<HTMLElement>(":scope > .cfg-step")[stepOrder.current.indexOf(id)];
+    const head = step?.querySelector<HTMLElement>(".cfg-step-head");
+    if (!step || !head) return;
+
+    // Keyboard and screen-reader users land on the step that opened, not on
+    // the button they pressed, which may now be folded away.
+    if (document.activeElement !== head) head.focus({ preventScroll: true });
+
+    // Where the heading should sit: under the pinned drawing on a phone, level
+    // with the top of the drawing card on a desktop.
+    const top = () => {
+      const stage = document.querySelector<HTMLElement>(".cfg-stage");
+      const side = document.querySelector<HTMLElement>(".cfg-side");
+      const pinned = stage ? getComputedStyle(stage) : null;
+      if (stage && pinned?.position === "sticky") return (parseFloat(pinned.top) || 0) + stage.offsetHeight + 12;
+      return (side && parseFloat(getComputedStyle(side).top)) || 80;
+    };
+    const gap = () => head.getBoundingClientRect().top - top();
+    const move = (by: number) => window.scrollBy({ top: by, behavior: "instant" });
+
+    // The steps fold over half a second, so the heading keeps moving. Follow it
+    // each frame and settle exactly once the fold has finished.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const started = performance.now();
+    let frame = 0;
+    let settle = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
+    const tick = (now: number) => {
+      if (calm || now - started > 620) return move(gap());
+      move(gap() * 0.24);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    // A background tab may not draw frames, so settle on a timer as well.
+    settle = window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      move(gap());
+    }, 700);
+    // A finger on the screen or a key press takes over at once. The wheel is
+    // left out on purpose: a trackpad keeps sending it for a moment after the
+    // hand has lifted, which would cancel the move the customer just asked for.
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    return stop;
+  }, [openStep]);
   const sectionSteps = config.sections
     .map((section) => ({ section, groups: visibleGroups.filter(({ group }) => group.section === section.id) }))
     .filter((s) => s.groups.length > 0);
   const stepIds = ["start", ...sectionSteps.map((s) => s.section.id), "review"];
+  stepOrder.current = stepIds;
   const nextAfter = (id: string) => stepIds[stepIds.indexOf(id) + 1] ?? null;
+  // One mark per step for the progress row: its name, and how many
+  // specifications in it still need a choice.
+  const stepMarks = [
+    { id: "start", title: "Product & chassis", waiting: 0 },
+    ...sectionSteps.map(({ section, groups }) => ({
+      id: section.id,
+      title: section.title,
+      waiting: groups.filter(({ group, options }) => isOpen(group, options)).length,
+    })),
+    { id: "review", title: "Review your build", waiting: 0 },
+  ];
+  const openIndex = openStep ? stepIds.indexOf(openStep) : -1;
 
   async function sendChanges() {
     if (!quoteMode) return;
@@ -715,7 +802,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
           <b>Changes sent.</b> We&rsquo;ll come back to you with a revised quote.
         </p>
       ) : (
-        <button type="button" className="btn btn-red" disabled={!quoteChanges} onClick={() => setOpenStep("review")}>
+        <button type="button" className="btn btn-red" disabled={!quoteChanges} onClick={() => goTo("review")}>
           {quoteChanges ? "Review and send your changes" : "Change an option to start"}{" "}
           <span className="arrow" aria-hidden>
             →
@@ -836,7 +923,39 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
       </div>
 
       {/* The choices, in the order a quote is written */}
-      <div className="cfg-steps">
+      <div className="cfg-steps" ref={stepsRef}>
+        <div className="cfg-progress">
+          <div className="cfg-progress-top">
+            <b aria-live="polite">
+              {openIndex >= 0 ? `Step ${openIndex + 1} of ${stepIds.length}` : `${stepIds.length} steps`}
+              {openIndex >= 0 && <span> · {stepMarks[openIndex].title}</span>}
+            </b>
+            <span className={cn("cfg-progress-left", openCount > 0 && "alert")}>
+              {openCount > 0 ? `${openCount} still to choose` : "Nothing left that needs a choice"}
+            </span>
+          </div>
+          <ol className="cfg-progress-bar">
+            {stepMarks.map((m, i) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  data-state={i === openIndex ? "open" : m.waiting ? "todo" : "set"}
+                  aria-current={i === openIndex ? "step" : undefined}
+                  aria-label={`Step ${i + 1} of ${stepIds.length}: ${m.title}${m.waiting ? `, ${m.waiting} to choose` : ""}`}
+                  title={m.title}
+                  onClick={() => goTo(m.id)}
+                />
+              </li>
+            ))}
+          </ol>
+          <p className="cfg-key">
+            {quoteMode
+              ? "This is your quoted build. Change only what you want to."
+              : "This starts as Arrow\u2019s standard build, so you only change what you want to."}{" "}
+            <span className="cfg-tag alert">Choose one</span> marks the few choices we need from you. Everything else
+            is optional. Not sure about something? Leave it, and tell us at the last step.
+          </p>
+        </div>
         <Step
           n={1}
           of={stepIds.length}
@@ -974,7 +1093,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
             />
           </div>
 
-          <button type="button" className="cfg-next" onClick={() => setOpenStep(nextAfter("start"))}>
+          <button type="button" className="cfg-next" onClick={() => goTo(nextAfter("start"))}>
             Next: {sectionSteps[0]?.section.title ?? "Review"} <span aria-hidden>→</span>
           </button>
         </Step>
@@ -990,7 +1109,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
               n={i + 2}
               of={stepIds.length}
               title={section.title}
-              status={waiting ? `${waiting} to choose` : count ? `${count} chosen` : "None"}
+              status={waiting ? `${waiting} to choose` : count ? `${count} chosen` : "Optional"}
               alert={waiting > 0}
               open={openStep === section.id}
               onToggle={() => toggle(section.id)}
@@ -1062,7 +1181,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
                   </fieldset>
                 );
               })}
-              <button type="button" className="cfg-next" onClick={() => setOpenStep(next)}>
+              <button type="button" className="cfg-next" onClick={() => goTo(next)}>
                 Next: {nextTitle} <span aria-hidden>→</span>
               </button>
             </Step>
@@ -1088,7 +1207,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
             </div>
             {sheet.map(({ section, rows }) => (
               <div key={section.id} className="cfg-sheet-sec">
-                <button type="button" onClick={() => setOpenStep(section.id)}>
+                <button type="button" onClick={() => goTo(section.id)}>
                   {section.title}
                   <span>Change</span>
                 </button>
@@ -1158,7 +1277,32 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
               </div>
             </div>
           ) : (
-            actions
+            <>
+              {!quoteMode && (
+                <div className="cfg-quote-send">
+                  <label htmlFor="cfg-unsure" className="field-label">
+                    Not sure about a choice? <span className="field-optional">optional</span>
+                  </label>
+                  <p className="field-hint" id="cfg-unsure-hint">
+                    Tell us what you&rsquo;re unsure of and we&rsquo;ll talk it through before we quote. Or call{" "}
+                    <a className="cfg-call" href={site.phoneHref}>
+                      {site.phone}
+                    </a>
+                    .
+                  </p>
+                  <textarea
+                    id="cfg-unsure"
+                    rows={3}
+                    maxLength={1000}
+                    value={unsure}
+                    onChange={(e) => setUnsure(e.target.value)}
+                    aria-describedby="cfg-unsure-hint"
+                    className="field"
+                  />
+                </div>
+              )}
+              {actions}
+            </>
           )}
           <p className="cfg-fine">
             {quoteMode

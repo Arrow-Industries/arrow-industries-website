@@ -406,6 +406,11 @@ export function RoadworthyBookingForm({
       </div>
 
       <input type="hidden" name="service" value={service} />
+      <div className="form-part first">
+        <h3>
+          <small>1</small> What you need
+        </h3>
+      </div>
       <fieldset>
         <legend className="field-label mb-2">What do you need?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -420,14 +425,14 @@ export function RoadworthyBookingForm({
               type="button"
               onClick={() => setService(value)}
               aria-pressed={service === value}
-              className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+              className={`rounded-[8px] border px-4 py-3 text-left transition-colors ${
                 service === value
                   ? "border-accent bg-accent/10"
                   : "border-line-soft bg-ink-2 hover:border-line"
               }`}
             >
-              <span className="block text-sm font-semibold text-bone">{title}</span>
-              <span className="mt-1 block text-xs leading-relaxed text-mute">{desc}</span>
+              <span className="block text-[0.9375rem] font-semibold text-bone">{title}</span>
+              <span className="mt-1 block text-[0.8125rem] leading-relaxed text-mute">{desc}</span>
             </button>
           ))}
         </div>
@@ -452,18 +457,24 @@ export function RoadworthyBookingForm({
                 type="button"
                 onClick={() => setInspectionRound(value)}
                 aria-pressed={inspectionRound === value}
-                className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                className={`rounded-[8px] border px-4 py-3 text-left transition-colors ${
                   inspectionRound === value ? "border-accent bg-accent/10" : "border-line-soft bg-ink-2 hover:border-line"
                 }`}
               >
-                <span className="block text-sm font-semibold text-bone">{title}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-mute">{desc}</span>
+                <span className="block text-[0.9375rem] font-semibold text-bone">{title}</span>
+                <span className="mt-1 block text-[0.8125rem] leading-relaxed text-mute">{desc}</span>
               </button>
             ))}
           </div>
         </fieldset>
       )}
 
+      <div className="form-part">
+        <h3>
+          <small>2</small> Your details
+        </h3>
+        <p>Your driver licence number and residential address are needed for the inspection paperwork and the invoice, so we ask for them with the booking.</p>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="First name" name="firstName" required>
           <input id="firstName" name="firstName" type="text" required maxLength={RWC_FIELD_MAX.firstName} autoComplete="given-name" className={inputBase} />
@@ -474,13 +485,13 @@ export function RoadworthyBookingForm({
         <Field label="ABN" name="abn" optional={false} hint="Required when booking as a company — goes on the invoice.">
           <input id="abn" name="abn" type="text" inputMode="numeric" placeholder="11 digits" maxLength={RWC_FIELD_MAX.abn} value={abn} onChange={(e) => setAbn(e.target.value)} className={inputBase} />
           {abnCheck.state === "checking" ? (
-            <p className="mt-1 text-xs text-mute">Checking the ABN…</p>
+            <p className="mt-1 text-[0.8125rem] text-mute">Checking the ABN…</p>
           ) : abnCheck.state === "ok" ? (
-            <p className="mt-1 text-xs font-medium text-emerald-700">✓ {abnCheck.name}{abnCheck.gst === false ? " · not GST registered" : ""}</p>
+            <p className="mt-1 text-[0.8125rem] font-medium text-emerald-700">✓ {abnCheck.name}{abnCheck.gst === false ? " · not GST registered" : ""}</p>
           ) : abnCheck.state === "invalid" ? (
-            <p className="mt-1 text-xs font-medium text-amber-700">That ABN doesn&rsquo;t look right — please check the 11 digits.</p>
+            <p className="mt-1 text-[0.8125rem] font-medium text-amber-700">That ABN doesn&rsquo;t look right — please check the 11 digits.</p>
           ) : abnCheck.state === "nomatch" ? (
-            <p className="mt-1 text-xs font-medium text-amber-700">We couldn&rsquo;t find that ABN on the register — double-check it.</p>
+            <p className="mt-1 text-[0.8125rem] font-medium text-amber-700">We couldn&rsquo;t find that ABN on the register — double-check it.</p>
           ) : null}
         </Field>
         <Field label="Company name" name="companyName" hint="Auto-filled from your ABN — edit if needed.">
@@ -495,14 +506,15 @@ export function RoadworthyBookingForm({
             <input id="phone" name="phone" type="tel" required maxLength={RWC_FIELD_MAX.phone} autoComplete="tel" inputMode="tel" placeholder="412 345 678" className={inputBase + " pl-12"} />
           </div>
         </Field>
-        <Field label="Driver licence number" name="licenceNumber" required hint="Needed for the inspection paperwork.">
+        <Field label="Driver licence number" name="licenceNumber" required hint="Goes on the inspection paperwork.">
           <input id="licenceNumber" name="licenceNumber" type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="As printed on your licence" maxLength={RWC_FIELD_MAX.licenceNumber} className={inputBase} />
         </Field>
-        <Field label="Residential address" name="address" required hint="As shown on your driver licence.">
+        <Field label="Residential address" name="address" required hint="As shown on your driver licence. Goes on the inspection paperwork and the invoice.">
           <div className="relative">
             <input
               id="address"
               name="address"
+              aria-describedby="address-hint"
               type="text"
               required
               maxLength={RWC_FIELD_MAX.address}
@@ -537,6 +549,11 @@ export function RoadworthyBookingForm({
         </Field>
       </div>
 
+      <div className="form-part">
+        <h3>
+          <small>3</small> The vehicle
+        </h3>
+      </div>
       <Field
         label="Vehicle type"
         name="vehicleType"
@@ -636,6 +653,11 @@ export function RoadworthyBookingForm({
         </Field>
       </div>
 
+      <div className="form-part">
+        <h3>
+          <small>4</small> When
+        </h3>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           label="Preferred date"
@@ -677,14 +699,19 @@ export function RoadworthyBookingForm({
         <p>
           <strong>Bring the vehicle to the workshop 15 minutes before your inspection time.</strong>{" "}
           Vehicles that arrive late may have their booking cancelled.
-          <span className="mt-1 block text-xs text-mute">
+          <span className="mt-1 block text-[0.8125rem] text-mute">
             Please arrive close to that time rather than well ahead, so
             vehicles aren&rsquo;t left waiting outside the workshop.
           </span>
         </p>
       </div>
 
-      <Field label="Anything we should know?" name="message">
+      <div className="form-part">
+        <h3>
+          <small>5</small> Anything else
+        </h3>
+      </div>
+      <Field label="Anything we should know?" name="message" optional>
         <textarea id="message" name="message" rows={3} maxLength={RWC_FIELD_MAX.message} placeholder="e.g. failed items from a previous inspection, fleet booking, access notes…" className={inputBase + " resize-none"} />
       </Field>
 
@@ -707,7 +734,7 @@ export function RoadworthyBookingForm({
               setDragging(false);
               void addFiles(e.dataTransfer.files);
             }}
-            className={`flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-sm transition-colors ${
+            className={`flex w-full flex-col items-center gap-2 rounded-[8px] border border-dashed px-4 py-6 text-sm transition-colors ${
               dragging
                 ? "border-accent bg-accent/10 text-bone"
                 : "border-line bg-ink-2 text-bone hover:border-bone"
@@ -721,7 +748,7 @@ export function RoadworthyBookingForm({
                   ? `${files.length} file${files.length === 1 ? "" : "s"} added — add more`
                   : "Add photos or documents"}
             </span>
-            <span className="text-xs text-mute">Click to choose, or drag &amp; drop — photos, PDFs and Word documents.</span>
+            <span className="text-[0.8125rem] text-mute">Click to choose, or drag &amp; drop — photos, PDFs and Word documents.</span>
           </button>
           <input
             ref={fileInputRef}
@@ -748,7 +775,7 @@ export function RoadworthyBookingForm({
                       <FileText className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
                     )}
                     <span className="truncate">{f.name}</span>
-                    <span className="shrink-0 text-xs text-mute">{formatBytes(f.size)}</span>
+                    <span className="shrink-0 text-[0.8125rem] text-mute">{formatBytes(f.size)}</span>
                   </span>
                   <button
                     type="button"
@@ -764,7 +791,7 @@ export function RoadworthyBookingForm({
           )}
 
           {fileError && (
-            <p className="text-xs text-accent-text" role="alert">
+            <p className="text-[0.8125rem] text-accent-text" role="alert">
               {fileError}
             </p>
           )}
@@ -780,7 +807,7 @@ export function RoadworthyBookingForm({
       {complete && kind === "defect" && defectPrice != null && (
         <div className="rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-bone">
           Defect clearance certificate: <strong>${defectPrice} + GST</strong> per certificate · allow {INSPECTION_TIME} on the day.
-          <span className="mt-1 block text-xs text-mute">
+          <span className="mt-1 block text-[0.8125rem] text-mute">
             Pricing is confirmed when we confirm your booking and inspect the vehicle.
           </span>
         </div>
@@ -795,7 +822,7 @@ export function RoadworthyBookingForm({
       {complete && kind === "rwc" && axlePrices && axles && axlePrices[axles] != null && (
         <div className="rounded-sm border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-bone">
           Estimated inspection price: <strong>${axlePrices[axles]} + GST</strong> · allow {INSPECTION_TIME} on the day.
-          <span className="mt-1 block text-xs text-mute">
+          <span className="mt-1 block text-[0.8125rem] text-mute">
             Pricing is confirmed when we confirm your booking and inspect the vehicle.
           </span>
         </div>
@@ -815,13 +842,13 @@ export function RoadworthyBookingForm({
           <button
             type="button"
             onClick={forgetSaved}
-            className="inline-flex min-h-11 items-center text-xs text-mute underline underline-offset-2 hover:text-bone"
+            className="inline-flex min-h-11 items-center text-[0.8125rem] text-mute underline underline-offset-2 hover:text-bone"
           >
             Not you? Clear saved details
           </button>
         )}
       </div>
-      <p className="-mt-2 text-xs text-mute/80">
+      <p className="-mt-2 text-[0.8125rem] text-mute/80">
         Only your contact details are saved, and only in this browser — never
         the vehicle. Not stored on our servers.
       </p>
@@ -831,7 +858,7 @@ export function RoadworthyBookingForm({
           <CalendarCheck className="h-4 w-4" aria-hidden />
           Request booking
         </SubmitButton>
-        <p className="text-xs leading-relaxed text-mute">
+        <p className="text-[0.8125rem] leading-relaxed text-mute">
           We&rsquo;ll confirm your time by email or phone — nothing is locked
           in until you hear from us.
         </p>
