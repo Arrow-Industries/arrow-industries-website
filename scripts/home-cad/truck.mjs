@@ -1,6 +1,6 @@
 // A 10x4 cab-over truck as 3D line work, in millimetres.
 // X from the front bumper back, Y up from the ground, Z across (minus is the near side in the film).
-// The hoist, its well, the mudguards and the tarp roller are drawn here too: the CAD files do not hold them.
+// The hoist, its well, the mudguards, the tarp roller and the fittings are drawn here too: the CAD files do not hold them.
 //
 // node truck.mjs truck.json
 import { writeFileSync } from "node:fs";
@@ -225,7 +225,6 @@ cyl("y", [2420, 1080, -900], 2180, 95, { n: 14, gens: 4, rings: 5 }); cyl("y", [
 cyl("y", [2420, 1500, -900], 1300, 140, { cls: 2, n: 14, gens: 8, rings: 8 }); // heat shield
 box(2330, 2500, 1500, 3050, 760, 1040); cyl("y", [2415, 3050, 900], 260, 120, { n: 14, gens: 4, rings: 1 }); circ("y", [2415, 3310, 900], 170, 1, 14); // air intake
 line([[2415, 1500, 900], [2300, 1300, 700], [1400, 1560, 420]], 2);
-box(2330, 2470, 1120, 1700, -330, 330, 2); // hydraulic oil tank
 line([[2400, 1120, 0], [2600, 1000, 200]], 2);
 
 // ---------- cab ----------
@@ -374,12 +373,93 @@ both((s) => {
   const p = [...arc(DRIVE[0], AY + 20, 640, 178, 100, 6), ...arc(DRIVE[2], AY + 20, 640, 80, 2, 6)];
   prismZ(p, z0, z1, { closed: false, jcls: 2 }); prismZ(p.map(([x, y]) => [x, y - 26]), z0, z1, { cls: 2, closed: false, jcls: 2 });
   for (const x of [DRIVE[0], DRIVE[1], DRIVE[2]]) tube([x, 1160, s * 380], [x, 1160, z1], 22, { cls: 2, n: 6, gens: 2 });
-  for (const x of [DRIVE[0] - 660, DRIVE[2] + 640]) { box(x, x + 14, 250, 700, s * 620, z1); line([[x, 420, s * 700], [x, 420, s * 1170]], 2); }
-  // side lamps under the body and the rear lamps
-  for (const x of steps(3500, 9600, 870)) box(x, x + 90, 1215, 1245, z1 - s * 30, z1, 2);
+  for (const x of [DRIVE[0] - 660]) { box(x, x + 14, 250, 700, s * 620, z1); line([[x, 420, s * 700], [x, 420, s * 1170]], 2); }
 });
 cur = "tarproll";
 cyl("z", [2905, 3330, -1120], 2240, 120, { n: 18, gens: 6, rings: 3 }); cyl("z", [2905, 3330, -1180], 60, 140, { n: 16, gens: 3 }); cyl("z", [2905, 3330, 1120], 110, 100, { n: 14, gens: 3 });
+// the hood over the rolled tarp, the pull bar and its strap, and the tie hooks under the top rail
+const hood = arc(2905, 3330, 178, -20, 205, 9);
+prismZ(hood, -1150, 1150, { closed: false, jcls: 2 }); for (const z of [-575, 0, 575]) line(hood.map(([x, y]) => [x, y, z]), 2);
+both((s) => line([...hood.map(([x, y]) => [x, y, s * 1150]), [2905, 3330, s * 1150]], 1, true));
+tube([3040, 3290, -1100], [3040, 3290, 1100], 20, { cls: 2, n: 6, gens: 2 });
+line([[3040, 3290, -1100], [3030, 2500, -1222], [3030, 1900, -1222]], 2); box(3010, 3050, 1840, 1900, -1240, -1215, 2);
+both((s) => { for (const x of steps(3700, 9300, 800)) line([[x, 2545, s * 1214], [x, 2490, s * 1236], [x + 46, 2490, s * 1236], [x + 46, 2520, s * 1236]], 2); });
+
+// ---------- what Arrow fits besides the body ----------
+cur = "fittings";
+const GL = {
+  ...GLYPH,
+  R: [[[0, 0], [0, 1], [0.72, 1], [1, 0.86], [1, 0.62], [0.72, 0.48], [0, 0.48]], [[0.5, 0.48], [1, 0]]],
+  O: [[[0.22, 0], [0.78, 0], [1, 0.2], [1, 0.8], [0.78, 1], [0.22, 1], [0, 0.8], [0, 0.2], [0.22, 0]]],
+  W: [[[0, 1], [0.24, 0], [0.5, 0.72], [0.76, 0], [1, 1]]],
+};
+// Lettering on a flat upright panel: o is its bottom-left corner as read, ux the way it reads.
+const label = (str, o, ux, h, w, pitch, cls = 1, slant = 0.22) => [...str].forEach((ch, i) => {
+  for (const st of GL[ch]) line(st.map(([u, v]) => { const d = i * pitch + (u + v * slant) * w; return [o[0] + ux[0] * d, o[1] + v * h, o[2] + ux[2] * d]; }), cls);
+});
+
+// hydraulic oil tank behind the cab, upright on its own frame, with filler, return filter, sight gauge and hoses
+const T = [2330, 2580, 1340, 2440, -760, -100];
+box(...T);
+for (const y of [T[2] + 260, T[3] - 260]) line([[T[0] - 8, y, T[4] - 8], [T[1] + 8, y, T[4] - 8], [T[1] + 8, y, T[5] + 8], [T[0] - 8, y, T[5] + 8]], 2, true);
+for (const y of [T[2] + 290, T[3] - 230]) line([[T[0] - 8, y, T[4] - 8], [T[1] + 8, y, T[4] - 8], [T[1] + 8, y, T[5] + 8], [T[0] - 8, y, T[5] + 8]], 2, true);
+cyl("y", [2455, T[3], -600], 70, 64, { n: 14, gens: 4 }); circ("y", [2455, T[3] + 70, -600], 40, 2, 10); // filler and breather
+cyl("y", [2455, T[3], -270], 200, 74, { n: 14, gens: 4, rings: 1 }); box(2395, 2515, T[3] + 200, T[3] + 250, -340, -200, 2); // return filter
+line([[2425, 1720, T[4] - 4], [2485, 1720, T[4] - 4], [2485, 2180, T[4] - 4], [2425, 2180, T[4] - 4]], 1, true); line([[2455, 1740, T[4] - 4], [2455, 2160, T[4] - 4]], 2); // sight gauge
+circ("z", [2455, 1690, T[4] - 4], 14, 2, 6); circ("z", [2455, 2210, T[4] - 4], 14, 2, 6);
+box(2350, 2470, 1270, T[2], -790, 400, 2); box(2350, 2470, TOP, 1270, -400, -292, 2); box(2350, 2470, TOP, 1270, 292, 400, 2); // frame onto the rails
+tube([2455, T[2], -250], [2455, 1150, 60], 34, { n: 8, gens: 2 }); tube([2455, 1150, 60], [2420, 1040, 230], 34, { n: 8, gens: 2 }); // suction to the pump
+tube([2540, T[3] + 225, -270], [2760, 2300, -200], 20, { cls: 2, n: 6, gens: 2 }); tube([2760, 2300, -200], [2900, 1300, -120], 20, { cls: 2, n: 6, gens: 2 }); // return line
+cyl("x", [T[1], 1420, -430], 70, 30, { cls: 2, n: 8, gens: 2 }); line([[T[1] + 70, 1420, -430], [T[1] + 70, 1500, -430], [T[1] + 150, 1500, -430]], 2); // outlet valve
+
+// tow member across the end of the chassis, with its coupling, air and electrical connections
+const TWX = 10030;
+box(TWX, TWX + 40, 560, TOP, -450, 450);
+both((s) => { line([[TWX - 260, TOP - 20, s * 380], [TWX, 600, s * 380], [TWX, TOP - 20, s * 380]], 1, true); line([[TWX - 260, TOP - 20, s * 292], [TWX, 600, s * 292]], 2); });
+for (const z of [-300, 300]) for (const y of [640, 980]) circ("x", [TWX + 42, y, z], 16, 2, 6);
+box(TWX + 40, TWX + 70, 660, 920, -150, 150); for (const z of [-110, 110]) for (const y of [700, 880]) circ("x", [TWX + 72, y, z], 15, 2, 6);
+box(TWX + 70, TWX + 190, 720, 860, -85, 85);
+for (const [dx, r] of [[190, 80], [250, 118], [310, 165]]) line(rrect(-r * 1.25, r * 1.25, 790 - r, 790 + r, r * 0.45, 3).map(([z, y]) => [TWX + dx, y, z]), dx === 310 ? 1 : 2, true); // the bell mouth
+for (const [z, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[TWX + 190, 790 + y * 62, z * 82], [TWX + 310, 790 + y * 132, z * 180]], 2);
+cyl("y", [TWX + 140, 640, 0], 330, 27, { n: 10, gens: 2 }); line([[TWX + 140, 970, 0], [TWX + 60, 1010, 0], [TWX + 60, 950, 0]], 1); // pin and its handle
+both((s) => { cyl("x", [TWX + 40, 990, s * 250], 60, 26, { cls: 2, n: 8, gens: 2 }); line([[TWX + 40, 600, s * 330], [TWX + 110, 600, s * 330], [TWX + 110, 660, s * 330], [TWX + 40, 660, s * 330]], 2); }); // air couplings, chain eyes
+cyl("x", [TWX + 40, 880, -330], 50, 34, { cls: 2, n: 8, gens: 2 }); // trailer socket
+
+// rear lamp panels, one each side of the tow member
+both((s) => { box(TWX, TWX + 50, 860, 1020, s * 560, s * 1230); circ("x", [TWX + 52, 940, s * 700], 50, 2, 12); });
+
+// Arrow mud flaps behind the last axle, hung from a rail, with the name across them and a weight strip
+both((s) => {
+  const x = DRIVE[2] + 660, z0 = s * 640, z1 = s * 1232;
+  box(x, x + 14, 230, 770, z0, z1); box(x - 20, x + 34, 770, 812, z0 - s * 14, z1 + s * 10, 2);
+  line([[x + 15, 280, z0], [x + 15, 280, z1]], 2); line([[x + 15, 250, z0], [x + 15, 250, z1]], 2);
+  // The name faces the rear, so it is kept apart: the page shows it once the back of the truck has come round.
+  cur = "rearname"; label("ARROW", [x + 16, 470, Math.min(z0, z1) + 46], [0, 0, 1], 110, 76, 100); cur = "fittings";
+});
+
+// the name high on the body side at the rear, and the marking tape and labels. The far side's name is
+// left off: through a see-through body it could only ever be read backwards.
+label("ARROW", [9085, 2415, -1188], [1, 0, 0], 118, 92, 124);
+both((s) => {
+  const z = s * 1190;
+  line([[3900, 1340, z], [9650, 1340, z], [9650, 1392, z], [3900, 1392, z]], 2, true); for (const x of steps(4130, 9500, 230)) line([[x, 1340, z], [x, 1392, z]], 2);
+  line([[3090, 1420, z], [3200, 1420, z], [3200, 1530, z], [3090, 1530, z]], 2, true); line([[3105, 1435, z], [3185, 1435, z], [3145, 1512, z]], 2, true);
+  line([[9420, 1430, z], [9660, 1430, z], [9660, 1492, z], [9420, 1492, z]], 2, true);
+  // latch lever on each rear corner post, and the grab handle low on the side
+  box(9850, 9965, 1890, 1960, s * 1232, s * 1262, 2); tube([9905, 1925, s * 1272], [9945, 2235, s * 1272], 13, { n: 6, gens: 2 }); circ("z", [9945, 2250, s * 1272], 24, 1, 8);
+  line([[7345, 1500, z], [7345, 1610, s * 1232]], 1); tube([7265, 1610, s * 1232], [7425, 1610, s * 1232], 12, { n: 6, gens: 2 });
+});
+
+// ---------- lamps, drawn in their own colours ----------
+cur = "amber";
+const lamp = (x, y, z, s) => { box(x, x + 110, y, y + 36, z, z + s * 22, 1); line([[x + 18, y + 18, z + s * 22], [x + 92, y + 18, z + s * 22]], 1); };
+both((s) => { for (const x of steps(3060, 8700, 1128)) lamp(x, 1218, s * 1196, s); });
+both((s) => { circ("x", [TWX + 52, 940, s * 860], 50, 1, 12); circ("x", [TWX + 52, 940, s * 860], 30, 1, 8); }); // indicators
+cur = "red";
+both((s) => {
+  lamp(9590, 1218, s * 1196, s);
+  for (const z of [1010, 1150]) { circ("x", [TWX + 52, 940, s * z], 50, 1, 12); circ("x", [TWX + 52, 940, s * z], 30, 1, 8); }
+});
 
 let n = 0; for (const g in out) { const c = out[g].map((a) => a.length / 6); n += c[0] + c[1] + c[2]; console.log(g.padEnd(10), c.join(" ")); }
 console.log("truck model segments", n);

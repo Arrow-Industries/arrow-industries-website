@@ -25,8 +25,18 @@ const GROUPS: { name: string; span: [number, number]; from: [number, number, num
   { name: "guards", span: [0.46, 0.55], from: [0, 350, 0] },
   // The maker's name on the front of the cab: part of the truck, shown only while the front faces the viewer.
   { name: "name", span: [-1, 0], from: [0, 0, 0] },
+  // What Arrow fits besides the body: oil tank, tow member, mud flaps, latches, name and marking tape.
+  { name: "fittings", span: [0.5, 0.6], from: [0, 260, 0] },
+  // Side and rear lamps come on last, in their own colours.
+  { name: "amber", span: [0.56, 0.63], from: [0, 0, 0] },
+  { name: "red", span: [0.56, 0.63], from: [0, 0, 0] },
+  // The name on the mud flaps faces the rear, so it shows once the back of the truck has come round.
+  { name: "rearname", span: [0.5, 0.6], from: [0, 260, 0] },
 ];
 const NAME = 7;
+const REAR_NAME = 11;
+/** Lamps are drawn in the colour they shine. */
+const LAMP: Record<number, string> = { 9: "255, 184, 77", 10: "255, 92, 80" };
 /** Dimension lines come on last. */
 const DIMS: [number, number] = [0.52, 0.62];
 /** How much of the build runs while the stage is still rising into place. */
@@ -42,7 +52,7 @@ const FIRST = 64;
 const LAST = 121;
 const COUNT = LAST - FIRST + 1;
 const DIR = "/images/home/film-v1";
-const MODEL = "/images/home/cad/tipper-10x4-v3";
+const MODEL = "/images/home/cad/tipper-10x4-v4";
 
 /**
  * The view. Each is: turn, tilt (both in degrees), how far back the camera
@@ -79,6 +89,8 @@ const NOTES: { text: string; group: number; at: [number, number, number]; dx: nu
   { text: "SUBFRAME", group: 1, at: [7000, 1160, -380], dx: 60, dy: 215 },
   { text: "IN-WELL HOIST", group: 2, at: [3446, 2760, 0], dx: 70, dy: -150 },
   { text: "TAILGATE", group: 4, at: [10110, 2500, -1000], dx: -210, dy: -175 },
+  { text: "HYDRAULIC TANK", group: 8, at: [2455, 2440, -600], dx: -250, dy: -150 },
+  { text: "TOW MEMBER", group: 8, at: [10260, 700, 0], dx: -70, dy: 150 },
 ];
 
 type Chunk = { g: number; c: number; v: Int16Array; i: Uint16Array; s: Float32Array };
@@ -239,7 +251,7 @@ export function ScrollFilm() {
         const t = here[chunk.g];
         const ours = chunk.g > 0 && chunk.g !== NAME;
         // Seen through the cab from behind, the name would read backwards, so it goes as the front turns away.
-        const facing = chunk.g === NAME ? clamp(-view[0] / 14) : 1;
+        const facing = chunk.g === NAME ? clamp(-view[0] / 14) : chunk.g === REAR_NAME ? clamp(view[0] / 14) : 1;
         const alpha = Math.min(1, t * 2.5) * (ours ? 1 : 1 - 0.56 * back) * facing;
         if (alpha <= 0) continue;
         const [fx, fy, fz] = GROUPS[chunk.g].from;
@@ -257,7 +269,7 @@ export function ScrollFilm() {
             pen.lineTo(s[p1], s[p1 + 1]);
           }
           const strength = (ours ? (side ? OURS_FAR : OURS_NEAR) : side ? FAR : NEAR)[chunk.c];
-          pen.strokeStyle = `rgba(${ours ? OURS : truck}, ${(strength * alpha).toFixed(3)})`;
+          pen.strokeStyle = `rgba(${LAMP[chunk.g] ?? (ours ? OURS : truck)}, ${(strength * alpha).toFixed(3)})`;
           pen.stroke();
         }
       }

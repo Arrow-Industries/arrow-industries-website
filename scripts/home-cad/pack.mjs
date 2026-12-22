@@ -3,16 +3,16 @@
 // and its lines (uint16 pairs of corner numbers). No part names or materials are kept.
 import { readFileSync, writeFileSync } from "node:fs";
 //
-// node pack.mjs truck.json body.json public/images/home/cad/tipper-10x4-v3.bin
-// node pack.mjs truck.json body.json public/images/home/cad/tipper-10x4-v3-m.bin light
+// node pack.mjs truck.json body.json public/images/home/cad/tipper-10x4-v4.bin
+// node pack.mjs truck.json body.json public/images/home/cad/tipper-10x4-v4-m.bin light
 const [, , truckFile, bodyFile, outFile, light] = process.argv;
 const truck = JSON.parse(readFileSync(truckFile, "utf8"));
 const step = JSON.parse(readFileSync(bodyFile, "utf8"));
-const ORDER = ["truck", "subframe", "hoist", "body", "tailgate", "tarp", "guards", "name"];
+const ORDER = ["truck", "subframe", "hoist", "body", "tailgate", "tarp", "guards", "name", "fittings", "amber", "red", "rearname"];
 const src = {
   truck: [truck.truck], subframe: [[[], ...step.subframe]], hoist: [truck.hoist],
   body: [[[], ...step.body], truck.well], tailgate: [[[], ...step.tailgate]],
-  tarp: [[[], ...step.tarp], truck.tarproll], guards: [truck.guards], name: [truck.name],
+  tarp: [[[], ...step.tarp], truck.tarproll], guards: [truck.guards], name: [truck.name], fittings: [truck.fittings], amber: [truck.amber], red: [truck.red], rearname: [truck.rearname],
 };
 const chunks = [];
 let total = 0;
