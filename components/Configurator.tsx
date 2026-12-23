@@ -685,14 +685,63 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
    * desktop. Without this the page stays where it was while the step above
    * folds shut, and the newly opened step ends up partly off the top.
    */
+  const cfgRef = useRef<HTMLDivElement>(null);
   const stepsRef = useRef<HTMLDivElement>(null);
   const stepOrder = useRef<string[]>([]);
   const jump = useRef<string | null>(null);
+  const heldAt = useRef<number | null>(null);
   const goTo = (id: string | null) => {
     jump.current = id;
+    if (!id) holdPage();
     setOpenStep(id);
   };
   const toggle = (id: string) => goTo(openStep === id ? null : id);
+
+  /**
+   * Closing a step can leave the page too short for where it is scrolled to,
+   * and the browser then drags everything down. It can also leave the drawing
+   * card no room to stay pinned, so it slides up. Keep just enough height for
+   * both to stay put. Only where the card sits beside the steps: on a phone the
+   * build's title follows them, which is length enough.
+   */
+  function holdPage() {
+    const cfg = cfgRef.current;
+    const side = cfg?.querySelector<HTMLElement>(".cfg-side");
+    if (!cfg || !side?.offsetHeight) return;
+    const page = document.documentElement;
+    const rest = page.scrollHeight - cfg.offsetHeight;
+    const card = side.getBoundingClientRect().bottom - cfg.getBoundingClientRect().top;
+    cfg.style.minHeight = `${Math.ceil(Math.max(window.scrollY + page.clientHeight - rest, card))}px`;
+    heldAt.current = performance.now();
+  }
+
+  // Give that height back once the space it leaves is below the screen, where
+  // nobody sees it go.
+  useEffect(() => {
+    const release = () => {
+      const cfg = cfgRef.current;
+      const steps = stepsRef.current;
+      // The step takes half a second to fold; until then there is no space yet.
+      if (heldAt.current === null || !cfg || !steps || performance.now() - heldAt.current < 700) return;
+      const side = cfg.querySelector<HTMLElement>(".cfg-side");
+      if (side?.offsetHeight) {
+        const end = Math.max(
+          steps.getBoundingClientRect().bottom,
+          cfg.getBoundingClientRect().top + side.offsetHeight,
+        );
+        const needed = Math.max(document.documentElement.clientHeight, side.getBoundingClientRect().bottom - 1);
+        if (end < needed) return;
+      }
+      cfg.style.minHeight = "";
+      heldAt.current = null;
+    };
+    window.addEventListener("scroll", release, { passive: true });
+    window.addEventListener("resize", release);
+    return () => {
+      window.removeEventListener("scroll", release);
+      window.removeEventListener("resize", release);
+    };
+  }, []);
 
   useEffect(() => {
     const id = jump.current;
@@ -861,7 +910,7 @@ export function Configurator({ config, prices: publicPrices = null }: { config: 
         </p>
       </div>
     )}
-    <div className="cfg">
+    <div className="cfg" ref={cfgRef}>
       {/* The build, drawn as it stands */}
       <div className="cfg-side">
         <div className={cn("cfg-stage", real && "real")}>
