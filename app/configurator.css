@@ -140,7 +140,8 @@
   .cfg-side { position: static; display: contents; }
   .cfg-stage { position: sticky; top: var(--bar-h); z-index: 20; margin-inline: calc(var(--gutter) * -1); border-radius: 0; border-inline: 0; box-shadow: 0 14px 24px -18px rgb(19 20 22 / .4); }
   .cfg-stage-top { padding: 10px var(--gutter) 0; }
-  .cfg-title { order: 3; padding-top: 28px; }
+  /* Sits first in the source but shows under the steps here, so the browser must not hold it still when a step above it folds shut. */
+  .cfg-title { order: 3; padding-top: 28px; overflow-anchor: none; }
   .cfg-steps { order: 2; margin-top: 22px; }
   .cfg-readout > div { padding: 8px 10px 9px; }
 }

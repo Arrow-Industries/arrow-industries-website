@@ -88,6 +88,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-AU" className={`${barlow.variable} ${condensed.variable} ${mono.variable}`}>
+      <head>
+        {/* Stops Safari on iPhone turning the ABN in the footer into a phone
+            link, which breaks React's match with the server's HTML. Written
+            here and not in `metadata`, which Next can send after the footer. */}
+        <meta name="format-detection" content="telephone=no" />
+      </head>
       <body className="min-h-dvh antialiased">
         <a
           href="#main"
