@@ -1,5 +1,6 @@
 "use server";
 
+import { isFormFiller } from "@/lib/form-filler";
 import { sendMail, bufferAttachments, isMailerConfigured } from "@/lib/mailer";
 import { saveLead } from "@/lib/leads";
 import { uploadLeadAttachments } from "@/lib/lead-attachments";
@@ -134,6 +135,12 @@ export async function submitFinanceForm(
   // Notes + consent
   const message = String(formData.get("message") ?? "").trim();
   const consent = formData.get("consent");
+
+  // A program filling in the form is accepted and dropped, like the honeypot.
+  if (isFormFiller(fullName, [businessName, location, estimatedAmount, deposit, timeframe, yearsTrading, tradeInDetails, message])) {
+    console.warn("[finance] Dropped a submission that looks like a form filler.");
+    return { ok: true };
+  }
 
   /* ---------- Validation (return on first failure) ---------- */
 

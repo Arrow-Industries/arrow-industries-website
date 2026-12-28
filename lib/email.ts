@@ -6,6 +6,7 @@ import { getBuildConfig } from "@/lib/build-options";
 import { FALLBACK_PRODUCTS, SERVICE_ENQUIRIES } from "@/data/enquiry-types";
 import { uploadLeadAttachments } from "@/lib/lead-attachments";
 import { getEmailSetting } from "@/lib/email-config";
+import { isFormFiller } from "@/lib/form-filler";
 import {
   isEmail,
   isPhone,
@@ -98,6 +99,12 @@ export async function submitQuoteForm(
     .filter(Boolean)
     .join("\n\n");
   const buildConfiguration = parseBuildConfiguration(formData.get("buildConfiguration"));
+
+  // A program filling in the form is accepted and dropped, like the honeypot.
+  if (isFormFiller(name, [business, location, vehicleMake, vehicleModel, vin, payload, timeframe, description])) {
+    console.warn("[quote] Dropped a submission that looks like a form filler.");
+    return { ok: true };
+  }
 
   // Validation
   if (!name) {
