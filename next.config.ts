@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+/*
+ * Anything called NEXT_PUBLIC_ is written into the pages everyone can read. A
+ * secret Supabase key pasted into one would be published, so the build stops
+ * here and the version already live stays up.
+ */
+for (const [name, value] of Object.entries(process.env))
+  if (name.startsWith("NEXT_PUBLIC_") && value?.trim().startsWith("sb_secret_"))
+    throw new Error(`${name} holds a secret Supabase key. Put it in SUPABASE_SECRET_KEY, and replace that key.`);
+
 // Caching for static assets under /public.
 //
 // These filenames are NOT content-hashed, so a long browser `max-age` is

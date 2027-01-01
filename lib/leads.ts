@@ -6,7 +6,7 @@
  * fails, they log and return so the form submission (and the email alert)
  * still succeeds. Email remains the instant alert; Supabase is the record.
  *
- * Requires NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (see
+ * Requires NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (see
  * lib/supabase/admin.ts). Run lib/supabase/schema.sql in the Arrow project.
  */
 
